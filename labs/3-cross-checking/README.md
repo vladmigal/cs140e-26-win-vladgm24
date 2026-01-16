@@ -1,5 +1,12 @@
 
-### Errata
+### If you're annoyed with clarity problems: use 2025's writeup.
+
+It probably makes more sense [to use the 2025 writeup](https://github.com/dddrrreee/cs140e-25win/tree/main/labs/3-cross-checking): I tried to 
+"improve" this one, and went significantly backwards in the writeup.
+Frustrating and you had to deal with my nonsense.  Apologies!
+
+### Errata Part 1
+
 
 We pushed the 5 tests.  Unfortunately you have to make 3 fixes:
 
@@ -80,13 +87,33 @@ Total files: 29
 
 ```
 
+### Errata Part 2
+
+**The description is wrong: When you first run, it will hang until you
+handle the recursion.**
+
+  - `printk` uses GPIO and hence, calls `PUT32` and `GET32`. Thus,
+    to prevent an infinite loop while tracing, before calling `printk`
+    your system should set a variable that lets it know it should skip
+    any subsequent calls.  When the `printk` is done, you would reset
+    the variable.
+
+  - If you want to trace `printk` you would have to add a buffering
+    mode, where instead of immediately printing all `PUT` and `GET`
+    calls during tracing you would instead add them to a sequential list
+    (a "log").  When `trace_stop()` is called, you would iterate over
+    this list, printing it.
+
+
+
 ### Clarifications
 
  - Part 2 checksums:
 
 ```
+
 cksum ./0-gpio-read.bin.out
-4294967295 0 ./0-gpio-read.bin.out
+986810341 35 ./0-gpio-read.bin.out
 cksum ./0-gpio-set-input.bin.out
 3159539606 56 ./0-gpio-set-input.bin.out
 cksum ./0-gpio-set-output.bin.out
@@ -541,12 +568,19 @@ Now that you're done, for checkoff:
 ---------------------------------------------------------------
 #### Part 2: Do similar tracing on the pi (`2-trace/`)
 
-***IF YOU SEE THIS DO A git pull***
-***IF YOU SEE THIS DO A git pull***
-***IF YOU SEE THIS DO A git pull***
-***IF YOU SEE THIS DO A git pull***
-***IF YOU SEE THIS DO A git pull***
-***IF YOU SEE THIS DO A git pull***
+
+**NOTE**:
+  - `printk` uses GPIO and hence, calls `PUT32` and `GET32`. Thus,
+    to prevent an infinite loop while tracing, before calling `printk`
+    your system should set a variable that lets it know it should skip
+    any subsequent calls.  When the `printk` is done, you would reset
+    the variable.
+
+  - If you want to trace `printk` you would have to add a buffering
+    mode, where instead of immediately printing all `PUT` and `GET`
+    calls during tracing you would instead add them to a sequential list
+    (a "log").  When `trace_stop()` is called, you would iterate over
+    this list, printing it.
 
 
 
