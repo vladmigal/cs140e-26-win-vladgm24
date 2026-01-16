@@ -6,15 +6,18 @@ We pushed the 5 tests.  Unfortunately you have to make 3 fixes:
 
 Before doing anything:
 
-  1. Change your `gpio_set_function` so you have exactly the same panic as we do:
-     (And make sure you use the same pin panic string for the rest of gpio.c):
-   
+  1. Change your `gpio_set_function` so you have exactly the same panic
+     message as we do.  (And make sure you use the same pin panic string
+     for the rest of gpio.c).  
+
 ```
     void gpio_set_function(unsigned pin, gpio_func_t func) {
         if(pin > GPIO_MAX_PIN)
-            gpio_panic("illegal pin=%d\n", pin);
+            gpio_panic("illegal pin=%d\n", pin);  <-- same as what we gave you
         if((func & 0b111) != func)
-            gpio_panic("illegal func=%x\n", func);
+            // NOTE: it says "func" not "function" and uses "%x" not "%d"
+            gpio_panic("illegal func=%x\n", func); 
+                                
 ```
 
  2.  You'll need to make TWO changes to add them to your `1-fake-pi/tests/Makefile`:
@@ -79,8 +82,35 @@ Total files: 29
 
 ### Clarifications
 
+ - Part 2 checksums:
 
- - You must add additional addresses to `fake-pi.c`.  If you grep in
+```
+cksum ./0-gpio-read.bin.out
+4294967295 0 ./0-gpio-read.bin.out
+cksum ./0-gpio-set-input.bin.out
+3159539606 56 ./0-gpio-set-input.bin.out
+cksum ./0-gpio-set-output.bin.out
+3179942673 56 ./0-gpio-set-output.bin.out
+cksum ./0-gpio-write.bin.out
+610433833 33 ./0-gpio-write.bin.out
+cksum ./1-set-n-input.bin.out
+3754849163 392 ./1-set-n-input.bin.out
+cksum ./1-set-n-output.bin.out
+2100720877 414 ./1-set-n-output.bin.out
+cksum ./2-set-stuff.bin.out
+2073573149 928 ./2-set-stuff.bin.out
+cksum ./prog-1-blink.bin.out
+3731391281 716 ./prog-1-blink.bin.out
+cksum ./prog-2-blink.bin.out
+486978757 1432 ./prog-2-blink.bin.out
+cksum ./prog-hardware-loopback.bin.out
+548164671 770 ./prog-hardware-loopback.bin.out
+
+
+
+```
+
+ - You must add additional addresses to `fake-pi.c` (CLR1, SET1 and FSEL4).  If you grep in
    your `test/*.out` and see:
 ```
   act-set-output.out:fake-pi.c:GET32:204:PANIC:read of illegal address: 20200010
