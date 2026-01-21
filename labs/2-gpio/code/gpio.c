@@ -35,6 +35,13 @@ enum {
 // Part 1 implement gpio_set_on, gpio_set_off, gpio_set_output
 //
 
+// clear bits from <start> to <end> (inclusive) in <val>
+static unsigned bit_clear(unsigned val, unsigned start, unsigned end) {
+    // create mask: set bits from start to end, then invert
+    unsigned mask = ((1U << (end - start + 1)) - 1) << start;
+    return val & ~mask;
+}
+
 // set <pin> to be an output pin.
 //
 // NOTE: fsel0, fsel1, fsel2 are contiguous in memory, so you
@@ -42,19 +49,32 @@ enum {
 void gpio_set_output(unsigned pin) {
     if(pin > GPIO_MAX_PIN)
         gpio_panic("illegal pin=%d\n", pin);
+    enum { GPFSEL0  = 0x20200000 };
+    // mapping from page 90 
+    unsigned jump = pin / 10;
+    unsigned offset = pin % 10;
+    unsigned addr = GPFSEL0 + (jump * sizeof(unsigned));
 
-  // Implement this.
+    unsigned bit_pos = offset * 3;
+    // clear the 3 bits for this pin, then set to output mode (0b001)
+    PUT32(addr, bit_clear(GET32(addr), bit_pos, bit_pos + 2) | (0b001 << bit_pos));
 }
 
 // Set GPIO <pin> = on.
 void gpio_set_on(unsigned pin) {
     if(pin > GPIO_MAX_PIN)
         gpio_panic("illegal pin=%d\n", pin);
-
     // Implement this. 
     // NOTE: 
     //  - If you want to be slick, you can exploit the fact that 
     //    SET0/SET1 are contiguous in memory.
+    // Pins 0-31 go to SET0, pins 32-53 go to SET1 (SET0 + 4 bytes)
+    unsigned jump = pin / 32;
+    unsigned bit_pos = pin % 32;
+    unsigned addr = gpio_set0 + (jump * sizeof(unsigned));
+    
+    // Write 1 to the bit position to set the pin on
+    PUT32(addr, 1U << bit_pos);
 }
 
 // Set GPIO <pin> = off
@@ -66,6 +86,12 @@ void gpio_set_off(unsigned pin) {
     // NOTE: 
     //  - If you want to be slick, you can exploit the fact that 
     //    CLR0/CLR1 are contiguous in memory.
+    unsigned jump = pin / 32;
+    unsigned bit_pos = pin % 32;
+    unsigned addr = gpio_clr0 + (jump * sizeof(unsigned));
+    
+    // write 1 to the bit position to set the pin off
+    PUT32(addr, 1U << bit_pos);
 }
 
 // Set <pin> to <v> (v \in {0,1})
@@ -86,14 +112,27 @@ void gpio_set_input(unsigned pin) {
         gpio_panic("illegal pin=%d\n", pin);
 
     // Implement.
+    enum { GPFSEL0  = 0x20200000 };
+    // mapping from page 90 
+    unsigned jump = pin / 10;
+    unsigned offset = pin % 10;
+    unsigned addr = GPFSEL0 + (jump * sizeof(unsigned));
+
+    unsigned bit_pos = offset * 3;
+    // clear the 3 bits for this pin, then set to input mode (0b000)
+    PUT32(addr, bit_clear(GET32(addr), bit_pos, bit_pos + 2) | (0b000 << bit_pos));
+
 }
 
 // Return 1 if <pin> is on, 0 if not.
 int gpio_read(unsigned pin) {
-    unsigned v = 0;
-
     if(pin > GPIO_MAX_PIN)
         gpio_panic("illegal pin=%d\n", pin);
-
-    return v;
+    unsigned jump = pin / 32;
+    unsigned bit_pos = pin % 32;
+    unsigned addr = gpio_lev0 + (jump * sizeof(unsigned));
+    
+    // read the register and extract the bit for this pin
+    unsigned value = GET32(addr);
+    return (value >> bit_pos) & 1U;
 }
