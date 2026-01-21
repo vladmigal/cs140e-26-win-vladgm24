@@ -39,18 +39,19 @@ static int state = TRACE_OFF;
 //   <buffer_p> != 0 defers the printing until <trace_stop> is called.
 //
 //  is an error: if you were already tracing.
-void trace_start(int buffer_p) {
-    assert(state == TRACE_OFF);
-    state = TRACE_ON;
-} 
 
-// stop tracing
-//  - error: if you were not already tracing.
-void trace_stop(void) {
-    assert(state == TRACE_ON);
-    state = TRACE_OFF;
-    // we would print things out if output was being buffered.
-}
+#define MAX_TRACE_ENTRIES 10000 
+
+enum trace_entry_type {
+    TRACE_PUT32,
+    TRACE_GET32
+};
+
+struct trace_entry {
+    enum trace_entry_type type;
+    uint32_t addr;
+    uint32_t val;  // value written (PUT32) or read (GET32)
+};
 
 // call these to emit so everyone can compare!
 static void emit_put32(uint32_t addr, uint32_t val) {
@@ -60,19 +61,93 @@ static void emit_get32(uint32_t addr, uint32_t val) {
     printk("TRACE:GET32(%x)=%x\n", addr, val);
 }
 
+static struct trace_entry trace_buf[MAX_TRACE_ENTRIES];
+static unsigned trace_log_count = 0;  
+static int buffering_mode = 0;  // 1 if buffering, 0 if immediate print
+
+// logs entry to buffer 
+static void log_entry(enum trace_entry_type type, uint32_t addr, uint32_t val) {
+    if (trace_log_count < MAX_TRACE_ENTRIES) {
+        trace_buf[trace_log_count].type = type;
+        trace_buf[trace_log_count].addr = addr;
+        trace_buf[trace_log_count].val = val;
+        trace_log_count++;
+    } else {
+        panic("trace log buffer overflow!\n");
+    }
+}
+
+
+void trace_start(int buffer_p) {
+    assert(state == TRACE_OFF);
+    state = TRACE_ON;
+    buffering_mode = buffer_p;
+} 
+
+// stop tracing
+//  - error: if you were not already tracing.
+void trace_stop(void) {
+    assert(state == TRACE_ON);
+    state = TRACE_OFF;
+    if (buffering_mode) {
+        // dump the log
+        for (unsigned i = 0; i < trace_log_count; i++) {
+            struct trace_entry *e = &trace_buf[i];
+            switch (e->type) {
+                case TRACE_PUT32:
+                    emit_put32(e->addr, e->val);
+                    break;
+                case TRACE_GET32:
+                    emit_get32(e->addr, e->val);
+                    break;
+                default:
+                    // should never happen but copied pattern from earlier in the lab; 
+                    panic("bad trace entry type %d\n", e->type);
+            }
+        }
+        trace_log_count = 0; // reset for next time
+    }
+    // we would print things out if output was being buffered.
+}
+
 // NOTE: you will also have to implement wrappers for get32 and
 // put32.
+
 
 // the linker will change all calls to GET32 to call __wrap_GET32
 void __wrap_PUT32(unsigned addr, unsigned val) {
     // XXX: implement this function!
-    unimplemented();
+    __real_PUT32(addr, val);
+  
+    if (state != TRACE_ON) {
+        return;
+    } else if (buffering_mode) {
+        log_entry(TRACE_PUT32, addr, val);
+        return;
+    } else {
+        state = TRACE_SKIP; 
+        emit_put32(addr, val);
+        state = TRACE_ON;
+        return;
+    }
 }
 
 // the linker will change all calls to GET32 to call __wrap_GET32
 unsigned __wrap_GET32(unsigned addr) {
     unsigned v = 0;
     // implement this function!
-    unimplemented();
-    return v;
+    // unimplemented();
+    v = __real_GET32(addr);
+    // run normally 
+    if (state != TRACE_ON) {
+        return v;
+    } else if (buffering_mode) { // add to buffer 
+        log_entry(TRACE_GET32, addr, v);
+        return v;
+    } else {
+        state = TRACE_SKIP; 
+        emit_get32(addr, v);
+        state = TRACE_ON;
+        return v;
+    }
 }

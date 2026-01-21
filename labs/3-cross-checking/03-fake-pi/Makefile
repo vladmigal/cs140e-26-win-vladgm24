@@ -8,14 +8,14 @@
 #  switch the variable to run each.
 # last writer wins: start with 0-libpi-fake
 FAKE_VERSION = 1-libpi-fake
-FAKE_VERSION = 0-libpi-fake
-FAKE_VERSION = 2-libpi-fake
+# FAKE_VERSION = 0-libpi-fake
+# FAKE_VERSION = 2-libpi-fake
 
 MAKEFLAGS += --no-print-directory
 
 # can uncomment these for 1-libpi-fake or 2-libpi-fake
-#PI_PROGS += test-demand.c
-#PI_PROGS += test-assert.c
+PI_PROGS += test-demand.c
+PI_PROGS += test-assert.c
 
 # use this so we can pass the same set of programs to both makefiles.
 PI_PROGS += hello.c null-ptr.c 
