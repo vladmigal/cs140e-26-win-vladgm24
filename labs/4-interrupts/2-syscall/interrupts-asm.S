@@ -87,8 +87,21 @@ software_interrupt_asm:
     @   6 restore regs: must be identical to what got pushed 
     @     at step (1)
     @   - return from the exception (look at interrupt_asm)
-    asm_not_implemented()
-    movs pc, lr
+    @ Note I copied from code 
+    push  {r4-r12, lr}    @ push caller saved registers
+    mov   r1, r0            @ arg 1 r1 = original r0 ([sp] is saved r0)
+    sub   r0, lr, #4        @ from A2.6.4 
+    bl    syscall_vector      @ jump to syscall_vector in C code 
+    pop   {r4-r12, lr} @ pop integer registers
+                            @ this MUST MATCH the push.
+                            @ very common mistake.
+    movs    pc, lr        
+
+
+  
+
+   
+    
 
 @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 @ currently we don't use any of these, so just panic and

@@ -17,6 +17,14 @@ void interrupt_vector(unsigned pc) {
     panic("should not be called\n");
 }
 
+
+// example of using inline assembly to get the <cpsr>
+// you can also use assembly routines.
+// static inline uint32_t cpsr_get(void) {
+//     uint32_t cpsr;
+//     asm volatile("mrs %0,cpsr" : "=r"(cpsr));
+//     return cpsr;
+// }
 // pc should point to the system call instruction.
 //      can see the encoding on a3-29:  lower 24 bits hold the encoding.
 // r0 = the first argument passed to the system call.
@@ -24,7 +32,9 @@ int syscall_vector(unsigned pc, uint32_t r0) {
     uint32_t inst=0, sys_num=0;
 
     // figure out the instruction and the system call number.
-    unimplemented();
+    // unimplemented();
+    inst = GET32(pc);
+    sys_num = inst & 0xFFFFFF;
     trace("inst=%b, sys_num=%d\n", inst, sys_num);
 
     switch(sys_num) {

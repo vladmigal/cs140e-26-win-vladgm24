@@ -71,6 +71,14 @@ void user_fn(void) {
     not_reached();
 }
 
+// example of using inline assembly to get the <cpsr>
+// you can also use assembly routines.
+// static inline uint32_t cpsr_get(void) {
+//     uint32_t cpsr;
+//     asm volatile("mrs %0,cpsr" : "=r"(cpsr));
+//     return cpsr;
+// }
+
 // pc should point to the system call instruction.
 //      can see the encoding on a3-29:  lower 24 bits hold the encoding.
 int syscall_vector(unsigned pc, uint32_t r0) {
@@ -79,6 +87,7 @@ int syscall_vector(unsigned pc, uint32_t r0) {
     // make a spsr_get() using cpsr_get() as an example.
     // extract the mode bits and store in <mode>
     todo("get <spsr> and check that mode bits = USER level\n");
+    uint32_t spsr = cpsr_get();
 
     // do not change this code!
     if(mode != USER_MODE)
