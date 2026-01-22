@@ -57,7 +57,7 @@ Disassembly of section .text:
     80a4:	eb000221 	bl	8930 <clean_reboot>
     80a8:	e59f30b8 	ldr	r3, [pc, #184]	; 8168 <user_fn+0x130>
     80ac:	e58d3000 	str	r3, [sp]
-    80b0:	e3a03038 	mov	r3, #56, 0	; 0x38
+    80b0:	e3a03039 	mov	r3, #57, 0	; 0x39
     80b4:	e59f2090 	ldr	r2, [pc, #144]	; 814c <user_fn+0x114>
     80b8:	e59f10a0 	ldr	r1, [pc, #160]	; 8160 <user_fn+0x128>
     80bc:	e59f00a8 	ldr	r0, [pc, #168]	; 816c <user_fn+0x134>
@@ -65,7 +65,7 @@ Disassembly of section .text:
     80c4:	eb000219 	bl	8930 <clean_reboot>
     80c8:	e59f30a0 	ldr	r3, [pc, #160]	; 8170 <user_fn+0x138>
     80cc:	e58d3000 	str	r3, [sp]
-    80d0:	e3a03039 	mov	r3, #57, 0	; 0x39
+    80d0:	e3a0303a 	mov	r3, #58, 0	; 0x3a
     80d4:	e59f2070 	ldr	r2, [pc, #112]	; 814c <user_fn+0x114>
     80d8:	e59f1080 	ldr	r1, [pc, #128]	; 8160 <user_fn+0x128>
     80dc:	e59f0088 	ldr	r0, [pc, #136]	; 816c <user_fn+0x134>
@@ -120,7 +120,7 @@ Disassembly of section .text:
     8198:	0a00000f 	beq	81dc <run_user_code+0x58>
     819c:	e59f3054 	ldr	r3, [pc, #84]	; 81f8 <run_user_code+0x74>
     81a0:	e58d3000 	str	r3, [sp]
-    81a4:	e3a03012 	mov	r3, #18, 0
+    81a4:	e3a03014 	mov	r3, #20, 0
     81a8:	e59f204c 	ldr	r2, [pc, #76]	; 81fc <run_user_code+0x78>
     81ac:	e59f104c 	ldr	r1, [pc, #76]	; 8200 <run_user_code+0x7c>
     81b0:	e59f004c 	ldr	r0, [pc, #76]	; 8204 <run_user_code+0x80>
@@ -128,14 +128,14 @@ Disassembly of section .text:
     81b8:	eb0001dc 	bl	8930 <clean_reboot>
     81bc:	e59f3044 	ldr	r3, [pc, #68]	; 8208 <run_user_code+0x84>
     81c0:	e58d3000 	str	r3, [sp]
-    81c4:	e3a03011 	mov	r3, #17, 0
+    81c4:	e3a03013 	mov	r3, #19, 0
     81c8:	e59f202c 	ldr	r2, [pc, #44]	; 81fc <run_user_code+0x78>
     81cc:	e59f102c 	ldr	r1, [pc, #44]	; 8200 <run_user_code+0x7c>
     81d0:	e59f0034 	ldr	r0, [pc, #52]	; 820c <run_user_code+0x88>
     81d4:	eb0000cc 	bl	850c <printk>
     81d8:	eb0001d4 	bl	8930 <clean_reboot>
     81dc:	eb0000c4 	bl	84f4 <run_user_code_asm>
-    81e0:	e3a03018 	mov	r3, #24, 0
+    81e0:	e3a03019 	mov	r3, #25, 0
     81e4:	e59f2010 	ldr	r2, [pc, #16]	; 81fc <run_user_code+0x78>
     81e8:	e59f1010 	ldr	r1, [pc, #16]	; 8200 <run_user_code+0x7c>
     81ec:	e59f001c 	ldr	r0, [pc, #28]	; 8210 <run_user_code+0x8c>

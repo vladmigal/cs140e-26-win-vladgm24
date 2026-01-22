@@ -8,6 +8,8 @@
 #include "rpi.h"
 #include "rpi-interrupts.h"
 
+#define GET_MODE 0x1F // lower 5 bits
+
 // in syscall-asm.S
 void run_user_code_asm(void (*fn)(void), void *stack);
 
@@ -19,7 +21,6 @@ void run_user_code(void (*user_fn)(void), void *stack) {
 
     // you have to implement <syscall-asm.S:run_user_code_asm>
     // will call <user_fn> with stack pointer <stack>
-    // todo("make sure to finish the code in run_user_code_asm>");
     run_user_code_asm(user_fn, stack);
     not_reached();
 }
@@ -59,9 +60,8 @@ void user_fn(void) {
     // use <cpsr_get()> above to get the current mode and check that its
     // at user level.
     unsigned mode = 0;
-    // todo("check that the current mode is USER_LEVEL");
     uint32_t cpsr_val = cpsr_get();
-    mode = cpsr_val & 0x1F;
+    mode = cpsr_val & GET_MODE; // lower 5 bits
 
     if(mode != USER_MODE)
         panic("mode = %b: expected %b\n", mode, USER_MODE);
@@ -88,7 +88,7 @@ int syscall_vector(unsigned pc, uint32_t r0) {
     // extract the mode bits and store in <mode>
     // todo("get <spsr> and check that mode bits = USER level\n");
     uint32_t spsr_val = spsr_get();
-    mode = spsr_val & 0x1F;
+    mode = spsr_val & GET_MODE;
     inst = GET32(pc);
     sys_num = inst & 0xFFFFFF;
 
@@ -112,18 +112,17 @@ int syscall_vector(unsigned pc, uint32_t r0) {
     }
 }
 
-extern uint32_t _interrupt_table_copy[];
+extern uint32_t _interrupt_table_copy[]; // holds the "actual" interrupt table
 extern uint32_t _interrupt_table_copy_end[];
 
 void notmain() {
     // define a new interrupt vector table, and pass it to 
     // rpi-interrupts.h:interrupt_init_v
     // NOTE: make sure you set the stack pointer.
-    // todo("use rpi-interrupts.h:<interrupt_init_v> (in this dir) "
-    //      "to install a interrupt vector with a different swi handler");
+    // install an interrupt vector with the proper swi handler;
     interrupt_init_v(_interrupt_table_copy, _interrupt_table_copy_end);
     // use the <stack> array above.  note: stack grows down.
-    // todo("set <sp> to a reasonable stack address in <stack>");
+    // stack grows down, so start at the end of the array.
     uint64_t *sp = &stack[N];
 
     output("calling user_fn with stack=%p\n", sp);
