@@ -1,6 +1,20 @@
 /* Assembly code for interrupt handling.  */
 #include "rpi-asm.h"
 
+.globl _reset_asm
+.globl _undefined_instruction_asm
+.globl _prefetch_abort_asm
+.globl _data_abort_asm
+.globl _interrupt_asm
+
+_reset_asm:                   .word reset_asm
+_undefined_instruction_asm:   .word undefined_instruction_asm
+_prefetch_abort_asm:          .word prefetch_abort_asm
+_data_abort_asm:              .word data_abort_asm
+_interrupt_asm:               .word interrupt_asm
+_fast_interrupt_asm:          .word fast_interrupt_asm
+
+
 @ the interrupt table that we copy to 0x0.
 @   - start = <_interrupt_table>
 @   - end = <_interrupt_table_end>
@@ -20,6 +34,29 @@ _interrupt_table:
   ldr pc, _data_abort_asm
   ldr pc, _reset_asm
   ldr pc, _interrupt_asm
+
+_software_interrupt_asm:      .word software_interrupt_asm
+
+_interrupt_table_end:   @ end of the table.
+
+@ copy for 1-syscall
+.globl _interrupt_table_copy
+.globl _interrupt_table_copy_end
+_interrupt_table_copy:
+  @ Q: why can we copy these ldr jumps and have
+  @ them work the same?
+  ldr pc, _reset_asm
+  ldr pc, _undefined_instruction_asm
+  ldr pc, _software_interrupt_copy_asm
+  ldr pc, _prefetch_abort_asm
+  ldr pc, _data_abort_asm
+  ldr pc, _reset_asm
+  ldr pc, _interrupt_asm
+
+_software_interrupt_copy_asm:      .word software_interrupt_copy_asm
+
+_interrupt_table_copy_end:   @ end of the table.
+
 fast_interrupt_asm:
   sub   lr, lr, #4 @First instr of FIQ handler
   push  {lr}
@@ -28,14 +65,6 @@ fast_interrupt_asm:
   bl    fast_interrupt_vector    @ C function
   pop   {r0-r12}
   ldm   sp!, {pc}^
-
-_reset_asm:                   .word reset_asm
-_undefined_instruction_asm:   .word undefined_instruction_asm
-_software_interrupt_asm:      .word software_interrupt_asm
-_prefetch_abort_asm:          .word prefetch_abort_asm
-_data_abort_asm:              .word data_abort_asm
-_interrupt_asm:               .word interrupt_asm
-_interrupt_table_end:   @ end of the table.
 
 @ only handler that should run since we 
 @ only enable general interrupts
@@ -95,11 +124,35 @@ software_interrupt_asm:
     pop   {r4-r12, lr} @ pop integer registers
                             @ this MUST MATCH the push.
                             @ very common mistake.
-    movs    pc, lr        
+    movs    pc, lr       
 
-
-  
-
+@ change this to call your system call handler.
+software_interrupt_copy_asm:
+    @ runs at system level (p.a2-5): assumes we have a sp
+    @
+    @ you're going to call:
+    @    int syscall_vector(unsigned pc, uint32_t r0) {
+    @
+    @   1 save regs as with interrupt vector
+    @   2 figure out the lr offset you need to correct.
+    @   3 mov the original r0 into r1 (so it's the second
+    @     parameter to <syscall_vector>)
+    @   4 mov the pointer to the syscall inst into r0
+    @     (so its the first parameter to <syscall_vector>)
+    @   5 call ,syscall_vector>
+    @   6 restore regs: must be identical to what got pushed 
+    @     at step (1)
+    @   - return from the exception (look at interrupt_asm)
+    @ Note I copied from code 
+    mov sp, #INT_STACK_ADDR   
+    push  {r4-r12, lr}    @ push caller saved registers
+    mov   r1, r0            @ arg 1 r1 = original r0 ([sp] is saved r0)
+    sub   r0, lr, #4        @ from A2.6.4 
+    bl    syscall_vector      @ jump to syscall_vector in C code 
+    pop   {r4-r12, lr} @ pop integer registers
+                            @ this MUST MATCH the push.
+                            @ very common mistake.
+    movs    pc, lr       
    
     
 

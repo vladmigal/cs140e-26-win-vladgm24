@@ -18,13 +18,6 @@ void interrupt_vector(unsigned pc) {
 }
 
 
-// example of using inline assembly to get the <cpsr>
-// you can also use assembly routines.
-// static inline uint32_t cpsr_get(void) {
-//     uint32_t cpsr;
-//     asm volatile("mrs %0,cpsr" : "=r"(cpsr));
-//     return cpsr;
-// }
 // pc should point to the system call instruction.
 //      can see the encoding on a3-29:  lower 24 bits hold the encoding.
 // r0 = the first argument passed to the system call.

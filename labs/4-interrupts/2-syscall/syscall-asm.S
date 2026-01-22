@@ -31,4 +31,8 @@ MK_FN(syscall_illegal)
 @
 @ does not return
 MK_FN(run_user_code_asm)
-    asm_not_implemented()
+    cps #USER_MODE                      @ 1. switch to user mode 
+    mov r2, #0                          @ 2. clear r2 for safety 
+    prefetch_flush(r2)                  @ 3. r2 is unused (r0,r1 used in args defined above)
+    mov sp, r1                          @ 4. set sp to stack (r1)
+    bx r0                               @ 5. jump to pc (r0)
