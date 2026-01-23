@@ -471,13 +471,78 @@ at a level most CS people do not.
 ### Checkoff:
 Run the autograder with 'lab5' as the repo variable. Make sure your github repo is updated and the sunet you input is correct
 
+----------------------------------------------------------------------
+### Extensions: how fast can you make a loopback bit-bang protocol?
+
+You can send and receive many protocols on a single pi by:
+  1. Sender in one thread sends bits by using GPIO (and probably
+     time) to bit-bang the protocol.  
+  2. Receiver in one thread receives bits by reading the 
+     GPIO pins (and probably time as well).
+
+The trick:
+  - When one thread is waiting for either a deadline or for data,
+    `rpi_yield()` to run the other thread.  
+
+The challenge:
+  - The faster your code, and and the shorter the longest non-yielding
+    delay, the more accurate you can make the code and the faster
+    your bit banged protocol can blast bits.  It's not much code,
+    but you can go for a couple of days tuning it.  
 
 ----------------------------------------------------------------------
-### Extensions
+### Extensions: Sonar+LED
 
-***IF you see this: pull. Hopefully there's a bunch of new stuff.***
+The full extension: build three different ways of mixing independent
+threads of control for time sensitive devices.
 
-There's a ton of useful extensions that are not written:  Ask us :)
+Simple puzzle: use the sonar device to *smoothly* control an LED, where
+the closer the reading, the brighter the led.  Challenge: no flickering,
+smooth changes, and highly accurate ratios of on/off to hit a given
+intensity.
+
+Sounds trivial, and the code is trivially small, but it makes
+some fundemental issues (and various solutions to them) very clear.
+The problem: if you're not careful, the natural way to do sonar is with
+blind waits where you spin in a delay loop, not doing anything else ---
+the result is that your on/off gets inaccurate and the LED looks trash.
+
+Three ways to do it:
+  1. Interrupts: have the sonar in non-interrupt code, doing whatever
+     logic it needs.  Then setup a timer interrupt and do the LED on/off
+     in the interrupt handler.  Pretty simple to make work but gives
+     a good reference.
+
+  2. Variation: two threads, one for sonar, one for LED.  Sonar thread:
+     change the sonar delay loop to call `rpi_yield()` on each iteration
+     if its just waiting, otherwise do whatever it was supposed to
+     do. LED thread: checks if enough time has passed and, if so, sets
+     the LED to on/off (whichever is more accurate for the target ratio).
+     It then yields.
+
+     NOTE: the uart driver will also have to do the same yield.
+     (The checked in code should do that.)
+
+  3. Final option: make a stackless, "run to completion" thread
+    package that uses continuations, and just have the sonar
+    call into that.  
+
+In all of these, being clean and clever with the checks that you never
+miss a deadline can turn up the complexity.
+
+Another way to go is to use a device to absorb the job of the LED on/off
+so your code can focus on the sonar.  Many different options, 
+all you will learn stuff:
+
+  1. The PWM device (see bcm2835 datasheet).
+  2. DMA (same)
+  3. Using an SPI dataline (same).
+  4. Using the SMI interface (if you can find the "unreleased
+     datasheet!).
+  5. Other methods?   I'm curious in all the different ways to 
+     blink LEDs --- let us know if you think of a cute hack.
+
+Very fun challenge.
 
 <p align="center">
   <img src="../lab-memes/threads-fr.jpg" width="400" />
