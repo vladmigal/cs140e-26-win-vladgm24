@@ -27,8 +27,7 @@ COMMON_SRC += rpi-thread.c
 # all the tests.  
 
 # the different tests: start with 1, then 2, then..
-# PROGS := $(wildcard [1234567]-test*.c)
-PROGS := $(wildcard [01]-test*.c)
+PROGS := $(wildcard [1234567]-test*.c)
 # PROGS := $(wildcard 7-test*.c)
 # PROGS := $(wildcard 5-test*.c)
 # PROGS := $(wildcard 4-test*.c)

@@ -126,16 +126,17 @@ rpi_thread_t *rpi_fork(void (*code)(void *arg), void *arg) {
      */
     // todo("initialize thread stack");
     // should write the address of trampoline rpi_init_trampoline to the lr offset in the newly created thread's stack 
-    // uint32_t *sp = &t->stack[THREAD_MAXSTACK];
-    // sp -= NUM_CALLEE_SAVED_REGS; 
-    // sp[LR_OFFSET] = (uint32_t)rpi_init_trampoline; // set lr to trampoline address
-    // sp[R4_OFFSET] = (uint32_t)arg; // set arg to r4
-    // sp[R5_OFFSET] = (uint32_t)code; // set code to r5 
-    // t->saved_sp = sp; // set saved_sp to new stack pointer per hint 
-    
+    uint32_t *sp = &t->stack[THREAD_MAXSTACK];
+    sp -= NUM_CALLEE_SAVED_REGS; 
+    sp[LR_OFFSET] = (uint32_t)rpi_init_trampoline; // set lr to trampoline address
+    sp[R4_OFFSET] = (uint32_t)arg; // set arg to r4
+    sp[R5_OFFSET] = (uint32_t)code; // set code to r5 
+    t->saved_sp = sp; // set saved_sp to new stack pointer per hint 
 
     // should check that <t->saved_sp> points within the 
     // thread stack.
+    assert(t->saved_sp >= &t->stack[0]); // lower bound
+    assert(t->saved_sp < &t->stack[THREAD_MAXSTACK]); // upper bound
     th_trace("rpi_fork: tid=%d, code=[%p], arg=[%x], saved_sp=[%p]\n",
             t->tid, code, arg, t->saved_sp);
     // put the thread on the run queue FIFO order  
@@ -150,10 +151,27 @@ rpi_thread_t *rpi_fork(void (*code)(void *arg), void *arg) {
 //     make sure to set cur_thread correctly!
 void rpi_exit(int exitcode) {
     RZ_CHECK();
-    panic("rpi_exit not implemented yet");
+    // panic("rpi_exit not implemented yet");
+    // If it can dequeue a new runnable thread, context switch into it and free the old one.
+    rpi_thread_t *old_thread = cur_thread;
+    uint32_t **old_thread_saved_sp = &old_thread->saved_sp;
+
+    if (Q_empty(&runq)) {
+        th_trace("done running threads, back to scheduler\n");
+        cur_thread = scheduler_thread;
+        th_free(old_thread);
+        // context switch to scheduler thread
+        rpi_cswitch(old_thread_saved_sp, cur_thread->saved_sp);
+    } else {
+        rpi_thread_t *t = Q_pop(&runq);
+        cur_thread = t; // update cur_thread
+        th_free(old_thread);
+        // th_trace("switching from tid=%d to tid=%d\n", old_thread->tid, t->tid);
+        rpi_cswitch(old_thread_saved_sp, cur_thread->saved_sp);
+    }
     // if you switch back to the scheduler thread put this in:
     //      th_trace("done running threads, back to scheduler\n");
-    todo("implement rpi_exit");
+    // todo("implement rpi_exit");
 
     // should never return.
     not_reached();
@@ -168,10 +186,19 @@ void rpi_exit(int exitcode) {
 //        make sure to set cur_thread correctly!
 void rpi_yield(void) {
     RZ_CHECK();
+    if (Q_empty(&runq)) {
+        return;
+    } else {
+        rpi_thread_t *t = Q_pop(&runq);
+        rpi_thread_t *old_thread = cur_thread;
+        Q_append(&runq, old_thread); // add current thread to back of runq
+        cur_thread = t; // update cur_thread
+        th_trace("switching from tid=%d to tid=%d\n", old_thread->tid, t->tid);
+        rpi_cswitch(&old_thread->saved_sp, cur_thread->saved_sp);
+    }
     // NOTE: if you switch to another thread: print the statement:
-    //     th_trace("switching from tid=%d to tid=%d\n", old->tid, t->tid);
 
-    todo("implement the rest of rpi_yield");
+    // todo("implement the rest of rpi_yield");
 }
 
 /*
@@ -192,6 +219,8 @@ void rpi_thread_start(void) {
     // setup scheduler thread block.
     if(!scheduler_thread)
         scheduler_thread = th_alloc();
+    
+    cur_thread = scheduler_thread;
 
     // todo("implement the rest of rpi_thread_start");
     //  remove threads in FIFO order using Q_pop,
@@ -199,8 +228,7 @@ void rpi_thread_start(void) {
         rpi_thread_t *t = Q_pop(&runq);
         rpi_thread_t *old_thread = cur_thread;
         cur_thread = t; //  update cur_thread,
-        // rpi_cswitch(&old_thread->saved_sp, cur_thread->saved_sp);
-        cur_thread->fn(cur_thread->arg); // make the function call
+        rpi_cswitch(&old_thread->saved_sp, cur_thread->saved_sp);
         // call each function and when it returns free the thread bloc
         //  context switch to it using rpi_cswitch.
         //    when it returns, free the thread block.
