@@ -24,11 +24,13 @@ void notmain() {
     if(v[2] == val2 && v[1] == val1) {
         assert(v[3] == 4);
         assert(v[0] == 1);
-        todo("what does this imply?\n");
+        // todo("what does this imply?\n");
+        trace("wrote values before modifying pointer\n");
     } else if(v[1] == val2 && v[0] == val1) {
         assert(v[3] == 4);
         assert(v[2] == 3);
-        todo("what does this imply?\n");
+        trace("val2 written before val1\n");
+        trace("wrote values after modifying pointer\n");
     } else 
         panic("unexpected result\n");
 }

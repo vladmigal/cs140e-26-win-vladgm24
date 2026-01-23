@@ -44,7 +44,7 @@ void notmain() {
         assert(v[3] == 4);
         assert(v[2] == 3);
         assert(v[0] == 1);
-        trace("wrote value after modifying pointer\n");
+        trace("wrote value after modifying pointer\n"); // safer approach 
     } else 
         panic("unexpected result\n");
 }

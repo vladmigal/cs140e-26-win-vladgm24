@@ -1,0 +1,13 @@
+opened tty port </dev/cu.usbserial-120>.
+pi-install: tty-usb=</dev/cu.usbserial-120> program=<./3-push-order.bin> about to boot
+TRACE:simple_boot: sending 4424 bytes, crc32=c02618c3
+waiting for a start
+putting code
+bootloader: Done.
+listening on ttyusb=</dev/cu.usbserial-120>
+TRACE:notmain:wrote values after modifying pointer
+DONE!!!
+
+Saw done
+
+bootloader: pi exited.  cleaning up

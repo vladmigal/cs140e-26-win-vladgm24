@@ -11,8 +11,16 @@
 //     stack pointer and compare.
 #include "rpi.h"
 
+// other routine
+int foo(void) {
+    int baz = 3; // local var 2 
+    return baz;
+}
+// main entry to check stack direction
 int stack_grows_down(void) {
-    todo("implement this routine\n");
+    int bar = 1; // local var 
+    int baz = foo();
+    return &baz < &bar;
 }
 
 void notmain(void) {

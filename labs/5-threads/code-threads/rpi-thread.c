@@ -92,6 +92,8 @@ enum {
     LR_OFFSET = 8
 };
 
+# define NUM_CALLEE_SAVED_REGS 9 
+
 // return pointer to the current thread.  
 rpi_thread_t *rpi_cur_thread(void) {
     assert(cur_thread);
@@ -102,10 +104,12 @@ rpi_thread_t *rpi_cur_thread(void) {
 // create a new thread.
 rpi_thread_t *rpi_fork(void (*code)(void *arg), void *arg) {
     RZ_CHECK();
-    rpi_thread_t *t = th_alloc();
-
+    rpi_thread_t *t = th_alloc(); // thread block 
+    assert(t); // per the reading we should check for failures with threads
+    t->fn = code; 
+    t->arg = arg; 
     // write this so that it calls code,arg.
-    void rpi_init_trampoline(void);
+    void rpi_init_trampoline(void); 
 
     /*
      * must do the "brain surgery" (k.thompson) to set up the stack
@@ -120,13 +124,21 @@ rpi_thread_t *rpi_fork(void (*code)(void *arg), void *arg) {
      * - see <code-asm-checks/5-write-regs.c> for how to 
      *   coordinate offsets b/n asm and C code.
      */
-    todo("initialize thread stack");
+    // todo("initialize thread stack");
+    // should write the address of trampoline rpi_init_trampoline to the lr offset in the newly created thread's stack 
+    // uint32_t *sp = &t->stack[THREAD_MAXSTACK];
+    // sp -= NUM_CALLEE_SAVED_REGS; 
+    // sp[LR_OFFSET] = (uint32_t)rpi_init_trampoline; // set lr to trampoline address
+    // sp[R4_OFFSET] = (uint32_t)arg; // set arg to r4
+    // sp[R5_OFFSET] = (uint32_t)code; // set code to r5 
+    // t->saved_sp = sp; // set saved_sp to new stack pointer per hint 
+    
 
     // should check that <t->saved_sp> points within the 
     // thread stack.
     th_trace("rpi_fork: tid=%d, code=[%p], arg=[%x], saved_sp=[%p]\n",
             t->tid, code, arg, t->saved_sp);
-
+    // put the thread on the run queue FIFO order  
     Q_append(&runq, t);
     return t;
 }
@@ -138,7 +150,7 @@ rpi_thread_t *rpi_fork(void (*code)(void *arg), void *arg) {
 //     make sure to set cur_thread correctly!
 void rpi_exit(int exitcode) {
     RZ_CHECK();
-
+    panic("rpi_exit not implemented yet");
     // if you switch back to the scheduler thread put this in:
     //      th_trace("done running threads, back to scheduler\n");
     todo("implement rpi_exit");
@@ -181,7 +193,20 @@ void rpi_thread_start(void) {
     if(!scheduler_thread)
         scheduler_thread = th_alloc();
 
-    todo("implement the rest of rpi_thread_start");
+    // todo("implement the rest of rpi_thread_start");
+    //  remove threads in FIFO order using Q_pop,
+    while (!Q_empty(&runq)) {
+        rpi_thread_t *t = Q_pop(&runq);
+        rpi_thread_t *old_thread = cur_thread;
+        cur_thread = t; //  update cur_thread,
+        // rpi_cswitch(&old_thread->saved_sp, cur_thread->saved_sp);
+        cur_thread->fn(cur_thread->arg); // make the function call
+        // call each function and when it returns free the thread bloc
+        //  context switch to it using rpi_cswitch.
+        //    when it returns, free the thread block.
+        th_free(cur_thread);
+    }
+    
 
 end:
     RZ_CHECK();

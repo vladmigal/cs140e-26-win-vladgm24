@@ -15,8 +15,12 @@
 #
 # NOTE: don't trash the stack pointer <sp>!
 MK_FN(push_one)
-    asm_todo("implement this!")
-    bx lr
+    mov r3, sp @ save the sp to a caller reg,
+    mov sp, r0 @ move the pointer argument to the sp
+    push {r1}  @ push the value onto the stack
+    mov r0, sp @ move the new sp value to the return value
+    mov sp, r3 @ restore the original sp
+    bx lr @ return 
 
 
 #######################################################
@@ -29,7 +33,12 @@ MK_FN(push_one)
 #
 # NOTE: don't trash the stack pointer <sp>!
 MK_FN(push_two)
-    bx lr
+    mov r3, sp       @ save sp to a caller reg
+    mov sp, r0       @ move the pointer argument to the sp
+    push {r1, r2}    @ push BOTH registers at once
+    mov r0, sp       @ move the new sp value to the return value
+    mov sp, r3       @ restore the original sp
+    bx lr            @ return
 
 
 #######################################################
@@ -71,7 +80,9 @@ MK_FN(write_regs_to_stack)
     @ 1. push {all the callee + lr} (this is the save
     @    part of your context switch code)
     @ 2. store sp into the address held in r0
-    asm_todo(implement this)
+    @ implemented
+    push {r4-r11, lr}      @ push callee-saved regs + lr
+    str sp, [r0]           @ store sp into saved_sp
     @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
 

@@ -1,0 +1,3 @@
+TRACE:check_cswitch_ignore_regs:ignore regs passed
+TRACE:check_cswitch_save_regs:saved regs passed
+TRACE:notmain:SUCCESS

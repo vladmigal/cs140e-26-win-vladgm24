@@ -86,11 +86,11 @@ int syscall_vector(unsigned pc, uint32_t r0) {
 
     // make a spsr_get() using cpsr_get() as an example.
     // extract the mode bits and store in <mode>
-    // todo("get <spsr> and check that mode bits = USER level\n");
+    // get <spsr> and check that mode bits = USER level\n"
     uint32_t spsr_val = spsr_get();
     mode = spsr_val & GET_MODE;
     inst = GET32(pc);
-    sys_num = inst & 0xFFFFFF;
+    sys_num = inst & 0xFFFFFF; // lower 24 bits
 
     // do not change this code!
     if(mode != USER_MODE)
