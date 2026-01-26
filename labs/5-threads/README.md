@@ -469,7 +469,9 @@ at a level most CS people do not.
 
 ---------------------------------------------------------------------
 ### Checkoff:
-Run the autograder with 'lab5' as the repo variable. Make sure your github repo is updated and the sunet you input is correct
+~~Run the autograder with 'lab5' as the repo variable. Make sure your github repo is updated and the sunet you input is correct~~
+
+Do `make checkoff` and find a TA.
 
 ----------------------------------------------------------------------
 ### Extensions: how fast can you make a loopback bit-bang protocol?
@@ -493,8 +495,8 @@ The challenge:
 ----------------------------------------------------------------------
 ### Extensions: Sonar+LED
 
-The full extension: build three different ways of mixing independent
-threads of control for time sensitive devices.
+The full extension: build three (or 8!) different ways of mixing
+independent threads of control for time sensitive devices.
 
 Simple puzzle: use the sonar device to *smoothly* control an LED, where
 the closer the reading, the brighter the led.  Challenge: no flickering,
@@ -530,19 +532,84 @@ Three ways to do it:
 In all of these, being clean and clever with the checks that you never
 miss a deadline can turn up the complexity.
 
-Another way to go is to use a device to absorb the job of the LED on/off
-so your code can focus on the sonar.  Many different options, 
-all you will learn stuff:
+----------------------------------------------------------------------
+### Extensions: Sonar+LED+Hardware
+
+Another way to do the extension above is to use a bcm2835 hardware device
+to absorb the job of the LED on/off so your code can focus on the sonar.
+Many different options, all will have you will learn stuff (and be useful
+in many other domains):
 
   1. The PWM device (see bcm2835 datasheet).
-  2. DMA (same)
-  3. Using an SPI dataline (same).
-  4. Using the SMI interface (if you can find the "unreleased
-     datasheet!).
-  5. Other methods?   I'm curious in all the different ways to 
+  2. Using an SPI data line (same).
+  3. DMA (same) to blast it.   
+  4. Fancier DMA: exploiting the fact DMA is Turing
+     complete to make a custom instruction set emulator that runs on
+     the DMA engine and writing a program to control the LED that runs
+     on the DMA emulator.   (Max nerd-sniped many of us in 340lx with
+     Turing complete DMA tricks.)
+  5. Using the "secondary memory interface" SMI.  This is fun b/c
+     you need to find the "unreleased datasheet" (a favorite Ron
+     activty!).  Max has incredibly fast versions of SMI --- worth
+     talking to him about it for tricks.
+  6. Other methods?   I'm curious in all the different ways to 
      blink LEDs --- let us know if you think of a cute hack.
 
-Very fun challenge.
+Very fun challenge. 
+
+----------------------------------------------------------------------
+### Extensions: Co-routines
+
+What we should have done in lab: make simple co-routines then wrap
+that up into cooperative threads.  Now is your chance to fix our (mine)
+pedagolocal failings :)
+
+Basic idea (you can do any interface you want): 
+```c
+        typedef struct {
+            // you could also just do the callees
+            uint32_t regs[17];
+        } co_th_t;
+
+        // create new co-routine and return the initialized structure
+        co_th_t co_mk(void (*fn)(uint32_t), uint32_t arg, uint32_t sp);
+
+        // switch from co-routine <old> to <new>
+        void co_switch(co_th_t *old, const co_th_t *new);
+
+        // called when co-routine is done.
+        void co_done(co_th_t *);
+```
+
+Key bits:
+  1. Keep the registers in a simple 17-entry array (or just the
+     callee-registers) wrapped in a structure.
+  2. Creating a new co-routine just requires initializing
+     a few registers similar to threads (stack pointer, program counter,
+     and arguments)
+  3. Co-routine switch looks similar to thread
+     switching: saves registers into `old`, and loads the registers from
+     `new`.
+  4. Note: you still do the weird trampoline hack that we did in 
+     threads to handle thread exit.
+  5. You can imagine providing other routines too.
+
+This interface --- or whatever one you want to design that is better! ---
+gives you the primitives to switch between independent execution contexts
+but, importantly:
+  - There is no queue;
+  - No thread scheduling;
+  - Nothing else to get in the way.  Very simple.    
+
+As a result you have complete control over the scheduling, which lets
+you do all sorts of crazy stuff.  And, importantly, by nuking all queue
+manipulation overhead, you can do very (*very*) fast switching from one
+co-routine to the next.
+
+I would strongly urge you to do something like this as an extension
+and use it to do the fast loopback discussed above.  You will learn a
+ton of things in a small amount of code. We should probably add it as
+a homework, tbh.
 
 <p align="center">
   <img src="../lab-memes/threads-fr.jpg" width="400" />
