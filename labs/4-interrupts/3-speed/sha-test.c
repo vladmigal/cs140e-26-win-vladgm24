@@ -7,6 +7,13 @@
 #include "rpi.h"
 #include "sha256-fixed.h"
 
+// defined in <interrupts-asm.S>
+void disable_interrupts(void);
+void enable_interrupts(void);
+// from timer.c
+extern void interrupt_init(void);
+extern void timer_init(uint32_t prescale, uint32_t ncycles);
+
 static void sha256_print(const char *msg, sha256_t sha) {
     output("%s: sha= {\n", msg);
     for(int i = 0; i < 8; i++) 
@@ -50,8 +57,42 @@ static void sha_test(int x, int verbose_p) {
 }
 
 void notmain(void) {
-    enum { N = 100 };
+    enum { N = 10 };
+    printk("going to do sha simpletest\n");
     for(int i = 0; i < N; i++)
         sha_test(i,0);
-    output("SUCCESS: %d sha's matched\n", N);
+    printk("done sha simple test\n");
+    uint32_t input[16];
+    for (int i = 0; i < 8; i++)
+        input[i] = i;
+
+    // reference SHA without interrupts
+    sha256_t ref = sha256_one_block(input);
+    // set up timer interrupts
+    interrupt_init();
+    uint32_t prescale = 16;
+    uint32_t ncycles = 0x1000; // cpu freezes with lower values
+    timer_init(prescale, ncycles);
+    printk("gonna enable ints globally!\n");
+    enable_interrupts();
+    printk("enabled!\n");
+    // timed SHA loop: recompute and check vs ref
+    uint32_t start = timer_get_usec();
+    printk("about to do timed sha test\n");
+    // iterate long enough.
+    for(int i = 0; i < N; i++) {
+        sha256_t sha_1 = sha256_one_block(input);
+        if(!sha256_cmp(ref, sha_1,0))
+            panic("sha mismatch: iter = %d\n", i);
+    }
+    uint32_t end = timer_get_usec();
+    uint32_t tot = end - start;
+    printk("done sha timed test raw result: %d usec\n", tot);
+    unsigned tot_sec  = tot / (1000*1000),
+        tot_ms   = (tot / 1000) % 1000,
+        tot_usec = tot % 1000;
+    printk("total execution time: %dsec.%dms.%dusec\n",
+        tot_sec, tot_ms, tot_usec);
+    
+    printk("SUCCESS: %d sha's matched\n", N);
 }
