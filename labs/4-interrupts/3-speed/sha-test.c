@@ -57,11 +57,11 @@ static void sha_test(int x, int verbose_p) {
 }
 
 void notmain(void) {
-    enum { N = 10 };
-    printk("going to do sha simpletest\n");
+    enum { N = 500 };
+    output("going to do sha simple test\n");
     for(int i = 0; i < N; i++)
         sha_test(i,0);
-    printk("done sha simple test\n");
+    // output("done sha simple test\n");
     uint32_t input[16];
     for (int i = 0; i < 8; i++)
         input[i] = i;
@@ -69,30 +69,39 @@ void notmain(void) {
     // reference SHA without interrupts
     sha256_t ref = sha256_one_block(input);
     // set up timer interrupts
+    uart_flush_tx(); 
+    // output("about to do timed sha test with interrupts enabled\n");
+    uart_flush_tx(); 
     interrupt_init();
     uint32_t prescale = 16;
     uint32_t ncycles = 0x1000; // cpu freezes with lower values
+
     timer_init(prescale, ncycles);
-    printk("gonna enable ints globally!\n");
+    // output("gonna enable ints globally!\n");
     enable_interrupts();
-    printk("enabled!\n");
+    // uart_flush_tx();
+    // output("enabled!\n");
     // timed SHA loop: recompute and check vs ref
+    for(volatile int i = 0; i < 10000; i++);
+
     uint32_t start = timer_get_usec();
-    printk("about to do timed sha test\n");
+    // uart_flush_tx();
     // iterate long enough.
     for(int i = 0; i < N; i++) {
+        // disable_interrupts();
         sha256_t sha_1 = sha256_one_block(input);
+        // enable_interrupts();
         if(!sha256_cmp(ref, sha_1,0))
             panic("sha mismatch: iter = %d\n", i);
     }
     uint32_t end = timer_get_usec();
     uint32_t tot = end - start;
-    printk("done sha timed test raw result: %d usec\n", tot);
+    output("done sha timed test raw result: %d usec\n", tot);
     unsigned tot_sec  = tot / (1000*1000),
         tot_ms   = (tot / 1000) % 1000,
         tot_usec = tot % 1000;
-    printk("total execution time: %dsec.%dms.%dusec\n",
+    output("total execution time: %dsec.%dms.%dusec\n",
         tot_sec, tot_ms, tot_usec);
     
-    printk("SUCCESS: %d sha's matched\n", N);
+    output("SUCCESS: %d sha's matched\n", N);
 }

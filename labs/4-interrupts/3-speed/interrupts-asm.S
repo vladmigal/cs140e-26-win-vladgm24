@@ -97,10 +97,10 @@ _interrupt_table_copy_end:   @ end of the table.
 fast_interrupt_asm:
   sub   lr, lr, #4 @First instr of FIQ handler
   push  {lr}
-  push  {r0-r12}
+  push  {r0-r3,r12} 
   mov   r0, lr              @ Pass old pc
   bl    fast_interrupt_vector    @ C function
-  pop   {r0-r12}
+  pop   {r0-r3,r12} 
   ldm   sp!, {pc}^
 
 @ only handler that should run since we 
@@ -116,7 +116,7 @@ interrupt_asm:
   mov sp, #INT_STACK_ADDR   
   sub   lr, lr, #4
 
-  push  {r0-r12,lr}         @ XXX: pushing too many 
+  push  {r0-r3,r12,lr}         @ XXX: pushing too many 
                             @ registers: only need caller
                             @ saved.
 
@@ -124,7 +124,7 @@ interrupt_asm:
   bl    interrupt_vector    @ C function: expects C 
                             @ calling conventions.
 
-  pop   {r0-r12,lr} 	    @ pop integer registers
+  pop   {r0-r3,r12,lr} 	    @ pop integer registers
                             @ this MUST MATCH the push.
                             @ very common mistake.
 

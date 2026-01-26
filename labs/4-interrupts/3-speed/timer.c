@@ -65,7 +65,7 @@ enum {
 // one-time initialization of general purpose 
 // interrupt state.
 void interrupt_init(void) {
-    printk("about to install interrupt handlers\n");
+    // printk("about to install interrupt handlers\n");
 
     // turn off global interrupts.  (should be off
     // already for today)
@@ -109,7 +109,7 @@ void timer_init(uint32_t prescale, uint32_t ncycles) {
     // now that we are sure the global interrupt state is
     // in a known, off state, setup and enable 
     // timer interrupts.
-    printk("setting up timer interrupts\n");
+    // printk("setting up timer interrupts\n");
 
     // assume we don't know what was happening before.
     dev_barrier();
@@ -185,7 +185,7 @@ void data_abort_vector(unsigned pc) {
 // timer interrupt handler: this should get called.
 
 // Q: if you make not volatile?
-static volatile unsigned cnt, period, period_sum;
+static volatile unsigned period, period_sum;
 
 // called by <interrupt-asm.S> on each interrupt.
 void interrupt_vector(unsigned pc) {
@@ -193,7 +193,8 @@ void interrupt_vector(unsigned pc) {
     // start with a device barrier in case it was in
     // the middle of using a device (slow: you can 
     // do tricks to remove this.)
-    dev_barrier();
+    // for 3-speed we don't need to do this since we only enabled the timer interrupts
+    // dev_barrier();
 
     // get the interrupt source: typically if you have 
     // one interrupt enabled, you'll have > 1, so have
@@ -209,33 +210,33 @@ void interrupt_vector(unsigned pc) {
     // Clear the ARM Timer interrupt: 
     // Q: what happens, exactly, if we delete?
     PUT32(ARM_Timer_IRQ_Clear, 1);
+    dev_barrier(); // ensure clears before returning 
 
     // note: <staff-src/timer.c:timer_get_usec_raw()> 
     // accesses the timer device, which is different 
     // than the interrupt subsystem.  so we need
     // a dev_barrier() before.
-    dev_barrier();
+    // dev_barrier();
 
-    cnt++;
 
-    // compute time since the last interrupt.
-    static unsigned last_clk = 0;
-    unsigned clk = timer_get_usec_raw();
-    period = last_clk ? clk - last_clk : 0;
-    period_sum += period;
-    last_clk = clk;
+    // // compute time since the last interrupt.
+    // static unsigned last_clk = 0;
+    // unsigned clk = timer_get_usec_raw();
+    // period = last_clk ? clk - last_clk : 0;
+    // period_sum += period;
+    // last_clk = clk;
 
-    // we don't know what the client was doing, 
-    // so, again, do a barrier at the end of the
-    // interrupt handler.
-    //
-    // NOTE: i think you can make an argument that 
-    // this barrier is superflous given that the timer
-    // access is a read that we wait for, but for the 
-    // moment we live in simplicity: there's enough 
-    // bad stuff that can happen with interrupts that
-    // we don't need to do tempt entropy by getting cute.
-    dev_barrier();    
+    // // we don't know what the client was doing, 
+    // // so, again, do a barrier at the end of the
+    // // interrupt handler.
+    // //
+    // // NOTE: i think you can make an argument that 
+    // // this barrier is superflous given that the timer
+    // // access is a read that we wait for, but for the 
+    // // moment we live in simplicity: there's enough 
+    // // bad stuff that can happen with interrupts that
+    // // we don't need to do tempt entropy by getting cute.
+    // dev_barrier();    
 
     // Q: what happens (&why) if you uncomment the 
     // print statement?  
