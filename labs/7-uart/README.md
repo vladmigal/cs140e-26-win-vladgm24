@@ -1,12 +1,58 @@
 ## Lab: write your own UART implementation.
 
+
+-------------------------------------------------------------------------
+
+## Major clarification
+
+NOTE: when you set the GPIO pins, you need to answer *which* UART
+the miniUART is --- if you look on page 15, the `CTS status` field in
+`AUX_MU_MSR_REG` refers to UART1.  The fact this crucial information
+is hidden in some random part in the middle of the chapter is entirely
+on brand for a datasheet.
+
+## Errata
+
+
+If the fake-pi makefile gives a link error:
+ - Add `gpio_panic` to `2-fake-pi/Makefile`
+```
+    LIB_SRC  += $(LPP)/libc/putk.c
+    LIB_SRC  += $(LPP)/libc/putchar.c
+    # add the below so it gets gpio_panic
+    LIB_SRC  += $(LPP)/libc/gpio-panic.c
+```
+ - If you get compilation errors, it's likely b/c you don't have a
+   slash at the end of your `CS140E_2026_PATH` PATH variable.  Easiest is
+   to just add one.  So:
+
+        LPP = $(CS140E_2026_PATH)libpi
+
+   Becomes
+
+        LPP = $(CS140E_2026_PATH)/libpi
+
+
+Do a pull!
+ - There is now a simple test for your `uart_get8` (`4-loopback-hello.c`):
+ - There was a missing definition for `hw_uart_disable()`.
+ - I updated the checksums assuming the use of the `stat` register.
+
+For cross-checking UART registers:
+ - During `uart_init()` I wound up ignoring: IO (p11), LSR (p15), MSR
+   (p15), STAT (p18), and SCRATCH.  We give the trace below.
+
+-------------------------------------------------------------------------
+
+
 <p align="center">
   <img src="images/uart-meme.jpg" width="450" />
 </p>
 
-Make sure you've read the 
-[miniUART cheat sheet](../../notes/devices/miniUART.md).
-
+Readings:
+  - [miniUART cheat sheet](../../notes/devices/miniUART.md).
+  - the uart chapter in the bcm2835 (8-19).
+  - We now have some slides!
 
 By the end of this lab, you'll have written your own device driver for
 the pi's mini-UART hardware, which is what communicates with the TTY-USB
@@ -211,6 +257,7 @@ modern brains aren't built for out of the box.   You have two options:
 
 In either case, in the final part of the lab you'll implement bit-banged
 UART yourself.
+
   
 -----------------------------------------------------------------------
 ### Part 2. cross check your UART `2-fake-pi` 
@@ -226,21 +273,38 @@ handle UART and AUX writes.  If you look in `2-fake-pi/Makefile` you'll
 see that we link in your `libpi/src/gpio.c` and `../1-uart/uart.c`.
 There are simple tests for the UART in `2-fake-pi/tests-uart`
 
-To check your output:
+To check your output (I used the `stat` register):
 ```
         % cd 2-fake-pi/tests-uart
         % make emit
         % make checksum
 
         individual checksums = 
+        53535404 1657 1-hello.out
+        1030750329 808 0-uart-init.out
+        1854830959 227 0-uart-getc.out
+        2071394643 228 0-uart-putc.out
+        checksum(checksum) = 1784403158 119
+
+```
+
+If you use the LSR register versus STAT, these checksums from 
+last year (2025) should work:
+```
+        # this uses the LSR
+        % cd 2-fake-pi/tests-uart
+        % make emit
+        % make checksum
+
+        individual checksums =
         852325631 5396 0-uart-getc.out
         1030750329 808 0-uart-init.out
         1334889765 1577 1-hello.out
         3030943895 229 0-uart-putc.out
-        checksum(checksum) = 
+        checksum(checksum) =
         2291128381 121
-
 ```
+
 
 NOTE:
   - You might get different output if you do things differently than
@@ -256,7 +320,6 @@ NOTE:
 
 
 My `2-fake-pi/tests-uart/0-uart-init.out`:
-
 ```
 TRACE:0: calling pi code
 TRACE:1: dev_barrier [0]
@@ -278,6 +341,17 @@ TRACE:16: UART: PUT32(0x20215060) = 0x3 [buffered]
 TRACE:17: UART: PUT32(0x20215068) = 0x10e [buffered]
 TRACE:18: UART: turned UART on PUT32(20215060)=3
 TRACE:19: dev_barrier [3]
+```
+
+My `2-fake-pi/tests-uart/0-uart-getc.out`:
+```
+    TRACE: out file for <0-uart-getc>
+    TRACE:0: calling pi code
+    TRACE:1: dev_barrier 
+    TRACE:2: GET32(0x20215064) = 0x216231b
+    TRACE:3: GET32(0x20215040) = 0x625558ec
+    TRACE:4: dev_barrier 
+    TRACE: pi exited cleanly: 21 calls to random
 ```
 
 Some notes:
@@ -406,6 +480,19 @@ To transmit:
   2. write each bit value in the given byte for T (starting at bit 0, 
      bit 1, ...).
   3. write a 1 (stop) for at-least T.
+
+#### New and improved: SW-to-HW UART loopback 
+
+There is now a simple test for your `uart_get8` (`4-loopback-hello.c`):
+  1. Hardware change: use a loopback jumper to connect the hardware UART 
+    RX pin (15) and GPIO pin 19.
+  2. Configure a software UART to transmit using GPIO pin 19.
+  3. You use `sw_uart_get8` to write values (they will go from GPIO 19 to GPIO 15).
+  4. You use `uart_get8` to read values.
+  5. What you send should be the same as what you receive.
+  6. Profit!
+
+You can also scale it up to be much more aggressive to test buffering.
 
 ---------------------------------------------------------------------
 ### Extensions.
