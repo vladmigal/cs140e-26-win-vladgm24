@@ -13,10 +13,10 @@ PROGS += output-test-0-hello.c
 
 # swap these if your bootloader doesn't work.
 BOOTLOADER = my-install
-BOOTLOADER = pi-install
+# BOOTLOADER = pi-install
 
 # uncomment to build yours
-# COMMON_SRC += uart.c
+COMMON_SRC += uart.c
 
 # we use a custom cstart
 COMMON_SRC += cstart.c 
