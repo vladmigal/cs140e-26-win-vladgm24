@@ -234,19 +234,40 @@ void simple_boot(int fd, uint32_t boot_addr, const uint8_t *buf, unsigned n) {
     //      same value as an opcode and get hijacked.
 
     // 1. reply to the GET_PROG_INFO
-    todo("reply to GET_PROG_INFO");
+    // todo("reply to GET_PROG_INFO");
+    trace_put32(fd, PUT_PROG_INFO); // readme tells us to use put32
+    trace_put32(fd, ARMBASE);
+    trace_put32(fd, n);
+    const uint32_t crc = crc32(buf,n);
+    trace_put32(fd, crc);
+
 
     // 2. drain any extra GET_PROG_INFOS
-    todo("drain any extra GET_PROG_INFOS");
-
+    // todo("drain any extra GET_PROG_INFOS");
+    while((op = get_op(fd)) == GET_PROG_INFO) {
+        output("discarding extra GET_PROG_INFOS\n");
+    } 
+    
     // 3. check that we received a GET_CODE
-    todo("check that we received a GET_CODE");
+    // todo("check that we received a GET_CODE");
+    boot_check(fd, "expected GET_CODE", GET_CODE, op);
+    uint32_t pi_crc = trace_get32(fd);
+    boot_check(fd, "crc32 mismatch", crc, pi_crc);
+
 
     // 4. handle it: send a PUT_CODE + the code.
-    todo("send PUT_CODE + the code in <buf>");
+    // todo("send PUT_CODE + the code in <buf>");
+    trace_put32(fd, PUT_CODE); 
+    while(n > 0) {
+        trace_put8(fd, *buf);
+        buf++;
+        n--;
+    }
 
     // 5. Wait for BOOT_SUCCESS
-    todo("wait for BOOT_SUCCESS");
+    // todo("wait for BOOT_SUCCESS");
+    while(((op = get_op(fd)) != BOOT_SUCCESS)) {
+    } 
 
     boot_output("bootloader: Done.\n");
 }

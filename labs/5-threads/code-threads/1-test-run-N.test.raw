@@ -1,10 +1,10 @@
-opened tty port </dev/cu.usbserial-120>.
-pi-install: tty-usb=</dev/cu.usbserial-120> program=<./1-test-run-N.bin> about to boot
+opened tty port </dev/cu.usbserial-1120>.
+pi-install: tty-usb=</dev/cu.usbserial-1120> program=<./1-test-run-N.bin> about to boot
 TRACE:simple_boot: sending 10472 bytes, crc32=fafd03e7
 waiting for a start
 putting code
 bootloader: Done.
-listening on ttyusb=</dev/cu.usbserial-120>
+listening on ttyusb=</dev/cu.usbserial-1120>
 test-header.h:test_init:14: <initialized redzone>
 TRACE:notmain:about to test summing of 30 threads
 TRACE:rpi_fork:rpi_fork: tid=1, code=[0x8038], arg=[0x100000], saved_sp=[0x101ffc]

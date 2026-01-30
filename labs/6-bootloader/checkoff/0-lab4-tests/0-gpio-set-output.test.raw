@@ -1,0 +1,6 @@
+DEBUG:done with options: dev name=</dev/cu.usbserial-1120>, pi-prog=<./0-gpio-set-output.bin>, trace=0
+opened tty port </dev/cu.usbserial-1120>.
+DEBUG:my-install: tty-usb=</dev/cu.usbserial-1120> program=<./0-gpio-set-output.bin>: about to boot
+TRACE:simple_boot: sending 3593 bytes, crc32=4f65432f
+BOOT:waiting for a start
+my-install: tty-USB read() returned 0 bytes.  r/pi not responding [reboot it?]

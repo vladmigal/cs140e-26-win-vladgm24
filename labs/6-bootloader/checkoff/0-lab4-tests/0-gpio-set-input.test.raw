@@ -1,0 +1,7 @@
+DEBUG:done with options: dev name=</dev/cu.usbserial-1120>, pi-prog=<./0-gpio-set-input.bin>, trace=0
+opened tty port </dev/cu.usbserial-1120>.
+DEBUG:my-install: tty-usb=</dev/cu.usbserial-1120> program=<./0-gpio-set-input.bin>: about to boot
+TRACE:simple_boot: sending 3593 bytes, crc32=94544452
+BOOT:waiting for a start
+expected GET_CODE: expected 55556666 [GET_CODE], got 94544452 [UNKNOWN]
+f [102]f [102]U [85]U [85]R [82]D [68]T [84]” [148]put-code.c:boot_check:183:PANIC:pi-boot failed
