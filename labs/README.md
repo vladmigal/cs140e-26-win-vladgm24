@@ -8,6 +8,11 @@ Below describes where we're going and why.   The labs themselves have a
 lot more prose on each topic.  There is a pointer to where we currently
 are: the labs after this point can still see significant revisions.
    - [Last year's summary of what we did](https://github.com/dddrrreee/cs140e-25win/blob/main/labs/what-did-we-learn.md) might be a useful breakdown of where this is all going.
+   - [Final project ideas](./final-projects/README.md).
+   - [CS240LX 25 Labs as extensions](https://github.com/dddrrreee/cs240lx-25spr):
+     usually you can do any 240LX lab (there are many years of them!) as
+     a "hard" extension. (Note: these go back 2024, 2023, 2022, 2021, 2020.)
+   - [lab-memes](./lab-memes) revolving around code, bugs, jobs, pizza.
 
 ---------------------------------------------------------------------
 ### 0: non-pi hacking
@@ -86,7 +91,6 @@ comfort with using it.
     have a result that is much much much slower and, worse, in terms
     of insight.
 
-====>
 
   - [5-threads](5-threads):  we build a simple, but functional
     threads package.  You will write the code for non-preemptive context
@@ -102,12 +106,14 @@ We break up the execution labs by building the rest of the low
 level code you've been using ---the bootloader and the UART
 driver.
 
-  - 6-bootloader: two of the biggest pieces of code
+  - [6-bootloader](6-bootloader): two of the biggest pieces of code
     we've given you have been the Unix-side and pi-side bootloader code
     (`pi-install` and `bootloader.bin` respectively).  So this lab has
     you implement your own and get rid of ours.
 
-  - 7-uart: the last key bit of code we've given you is for
+====>
+
+  - [7-uart](7-uart): the last key bit of code we've given you is for
     controlling the UART (`uart.o`); so this lab has you write your own
     and remove ours.
 

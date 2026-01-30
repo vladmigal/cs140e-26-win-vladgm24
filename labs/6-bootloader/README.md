@@ -1,3 +1,35 @@
+## Errata
+
+If you are getting issues with finding `B460800` replace
+```c
+case 460800: return B460800;
+```
+with
+```c
+#ifdef B460800
+    case 460800: return B460800;
+#endif
+```
+(like the other baudrates)
+
+If you are getting weird results on back-to-back runs: change the
+value sent to `set_tty_to_8n1` to 10:
+
+Before (Bad):
+```c
+    // my-install:main:
+    double timeout_tenths = 1;
+    int fd = set_tty_to_8n1(tty, baud_rate, timeout_tenths);
+```
+
+After (good):
+```c
+    // my-install:main:
+    double timeout_tenths = 2*5;
+    int fd = set_tty_to_8n1(tty, baud_rate, timeout_tenths);
+```
+
+
 ## Today: Build a bootloader.
 
 <p align="center">
@@ -311,6 +343,36 @@ several ways:
   3. Make your own crazy protocol, hyper-optimized for sending bytes. You'll
      learn alot here, especially if you set up a testing framework for it.
      If you go this way, ask Max C for how he did his!
+
+#### Extension: two pi bootloader
+
+A fun extension for those of you who got fast pi-to-pi messaging: send
+code instead of data, so you can bootload onto another pi.  You can do
+different variants:
+  1. Send the same program and run it, forwarding any prints back to the
+     laptop.   If you make a working `boot_put8` and `boot_get8` (using
+     software-UART, using your own custom protocol, or some other
+     method) you can actually do this using your bootloader code, just hook
+     it up to the different methods.
+  2. Multiple-programs: Can concatenate another program to the end of the
+     first one and send that.  And if you can do one, you can do ten :).
+  3. Dynamic process migration: send the same program with live state 
+     (context switch, and send the stack and data), let it send the result
+     back.  You can also migrate the same program back and forth.  So
+     instead of doing a network ping-pong by sending an integer back
+     and forth (0,1,2,...) you send a program back and forth where each
+     step it increments a counter and then requests to be migrated.
+     With a fairly small amount of code, you can easily build some
+     conceptually high end tricks.
+  4. Cluster-pi: if you can hook up two pi's --- you can hook up multiple
+     and send programs between them.
+
+#### Extension: recursive bootloader
+
+We had a lot of annoyance today since we couldn't bootload the bootloader
+and so had to manually copy it to the microSD card.  This 240lx lab from
+2022 shows how to make a recursive bootloader: [https://github.com/dddrrreee/cs240lx-22spr/tree/main/labs/14-reloc-bootloader](https://github.com/dddrrreee/cs240lx-22spr/tree/main/labs/14-reloc-bootloader). Doesn't require much
+code, will help you understand the low level much more thoroughly..
 
 #### Extension: replay
 
