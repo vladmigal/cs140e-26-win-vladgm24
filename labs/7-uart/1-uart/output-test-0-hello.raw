@@ -1,0 +1,12 @@
+DEBUG:done with options: dev name=</dev/cu.usbserial-130>, pi-prog=<./output-test-0-hello.bin>, trace=0
+opened tty port </dev/cu.usbserial-130>.
+DEBUG:my-install: tty-usb=</dev/cu.usbserial-130> program=<./output-test-0-hello.bin>: about to boot
+TRACE:simple_boot: sending 4744 bytes, crc32=b91c1c80
+BOOT:waiting for a start
+DEBUG:PRINT_STRING:pi sent print: <Vlad: success: Received the program!>
+BOOT:bootloader: Done.
+TRACE:hello world using my_putk
+TRACE:hello world using printk
+DONE!!!
+
+bootloader: pi exited.  cleaning up
