@@ -17,19 +17,14 @@
 #ifndef __VECTOR_BASE_SET_H__
 #define __VECTOR_BASE_SET_H__
 #include "libc/bit-support.h"
+#include "asm-helpers.h"
 
+cp_asm_get(vbase, p15, 0, c12, c0, 0)
+cp_asm_set(vbase, p15, 0, c12, c0, 0)
 // use inline assembly to get and return the vector base's 
 // current value.
 static inline void *vector_base_get(void) {
-    todo("implement using inline assembly to get the vec base reg");
-}
-
-// set vector base register: use inline assembly.  there's only
-// one caller so you can also get rid of this if you want.  we
-// use to illustrate a common pattern.
-static inline void vector_base_set_raw(uint32_t v) {
-    // make sure you use prefetch flush!
-    todo("implement using inline assembly to set the vec base reg");
+    return (void *)vbase_get();
 }
 
 // check that not null and alignment is good.
@@ -40,28 +35,44 @@ static inline int vector_base_chk(void *vector_base) {
     // IMPORTANT: most common mistake is to not check alignment
     // correctly. very easy way to get intermittent but violent
     // bugs.
-    todo("check alignment is correct: look at the instruction def!");
-    return 1;
+    // check the vector base is 32 bit aligned by confirming the lowest 5 bits are 0
+    return ((unsigned)vector_base & 0x1F)==0;
 }
+
+// cp_asm_get_fn(set_raw,"p15",0,c12,c0, 0);
+// set vector base register: use inline assembly.  there's only
+// one caller so you can also get rid of this if you want.  we
+// use to illustrate a common pattern.
+static inline void vector_base_set_raw(uint32_t v) {
+    // make sure you use prefetch flush!
+    // todo("implement using inline assembly to set the vec base reg");
+    if(!vector_base_chk((void *)v))
+        panic("illegal vector base 0x%x\n", v); //
+
+    void *p = vector_base_get(); // returns pointer
+    // if already set to the same vector, just return.
+    if(v == (uint32_t)p)
+        return;
+
+    vbase_set(v);
+
+    // double check that what we set is what we have.
+    void *new_p = vector_base_get();
+    if(v != (uint32_t)new_p)
+        panic("wanted to set vector to 0x%x, but received %p\n", v, new_p); 
+}
+
 
 // set vector base to <vec> and return old value: could have
 // been previously set (i.e., vector_base_get returns non-null).
 static inline void *
 vector_base_reset(void *vec) {
     void *old_vec = 0;
-
-    if(!vector_base_chk(vec))
-        panic("illegal vector base %p\n", vec);
-
-    todo("get old vector base, set new one\n");
-
-    // double check that what we set is what we have.
-    // 
-    // NOTE: common safety net pattern: read back what 
-    // you wrote to make sure it is indeed what got set.
-    // catches *many* bugs in this class.  (in this case:
-    // alignment issues.)
+    old_vec = vector_base_get();
+    vector_base_set_raw((uint32_t)vec);
     assert(vector_base_get() == vec);
+
+    // return the value that used to be there
     return old_vec;
 }
 
