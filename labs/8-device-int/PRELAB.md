@@ -12,9 +12,7 @@ to a fixed address in high memory, but this requires using virtual memory
 (since we don't have enough physical to reach that high).  
 
 However, it turns out that the `arm1176` provides a coprocessor
-instruction to move these anywhere in memory.  I wish I had known about
-this years ago!  Among other things it would make it easy to mark the
-0 page as no-access, trapping null pointer reads and writes.  
+instruction to move these anywhere in memory.
 
 We're going to implement this approach today.   
 
@@ -26,12 +24,13 @@ Read:
     all sorts of interesting tricks you can play using the special
     instructions in it.
 
-If you can, write (in assembly):
+Write (in assembly):
    - `void arm_vector_set(void *base)`: set the exception vector
      base to `base`.
    - `void *arm_vector_get(void)`: get the exception vector base.
 
 To get you started doing inline assembly:
+  - [Easy case: cycle counter](../../libpi/include/cycle-count.h)
   - [simple introduction](http://199.104.150.52/computers/gcc_inline.html)
   - [gcc arm inline assembly cookbook](../../docs/ARM-GCC-Inline-Assembler-Cookbook.pdf)
 
@@ -107,8 +106,8 @@ The interrupt handler works by checking if an event happened, and then using the
 As with timer interrupts, you need to clear the event that generated
 the interrupt (using `gpio_event_clear`).
 
-To make your code cleaner, I'd suggest using something like the following to
-make it easier to do your `read-modify-write` of enabled pin events:
+To make your code cleaner, I'd suggest using something like the following
+to make it easier to do your `read-modify-write` of enabled pin events:
 
         static void or32(volatile void *addr, uint32_t val) {
             device_barrier();
@@ -153,11 +152,42 @@ don't miss it the comments are cut-and-paste below:
     // p96: have to write a 1 to the pin to clear the event.
     void gpio_event_clear(unsigned pin);
 
+
+Key tables from the BCM2835.
+
+The GPIO interrupts are in the big table (49, p113): 
+<p align="center">
+  <img src="images/bcm-interrupt-table-p113.png" width="300" />
+</p>
+
+
+Interrupt enable 2 (where 49%32 goes, p117):
+<p align="center">
+  <img src="images/bcm-interrupt-enable2-p117.png" width="300" />
+</p>
+
+
+GPIO event detect (p96): 
+<p align="center">
+  <img src="images/gpio-event-detect-p96.png" width="300" />
+</p>
+
+GPIO enable falling edge (p98):
+<p align="center">
+  <img src="images/gpio-falling-edge-int-p98.png" width="300" />
+</p>
+
+
+GPIO enable rising edge (p97):
+<p align="center">
+  <img src="images/gpio-rising-edge-int-p97.png" width="300" />
+</p>
+
 ----------------------------------------------------------------------
 ### UART interrupt background.
 
-For the extension doing UART interrupts --- you should
-read the miniUART chapter again, looking for how to:
+For the extension doing UART interrupts --- you should read the miniUART
+chapter again, looking for how to:
   0. Enable miniUART interrupts at all: you should look at how the timer code
      from last lab set things up --- this will be similar to how you do 
      the UART.
