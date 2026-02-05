@@ -106,7 +106,17 @@ volatile int n_falling;
  *  2. check if it was a falling edge: return 1 if so, 0 otherwise
  */
 int falling_handler(uint32_t pc) {
-    todo("implement this: return 0 if no rising int\n");
+    if(!gpio_has_interrupt()){
+        return 0;
+    }
+    // Check if our pin was the one that triggered
+    if (gpio_event_detected(in_pin) && gpio_read(in_pin)==0) {
+        n_falling++;             // Count the falling edge
+        gpio_event_clear(in_pin); // Reset the hardware bit
+        return 1; // Success
+    }
+    
+    return 0; 
 }
 
 // initialize for a falling edge
@@ -135,7 +145,18 @@ volatile int n_rising;
  *  2. check if it was a rising edge: return 1 if so, 0 otherwise
  */
 int rising_handler(uint32_t pc) {
-    todo("implement this: return 0 if no rising int\n");
+    // todo("implement this: return 0 if no rising int\n");
+     if(!gpio_has_interrupt()){
+        return 0;
+    }
+    // Check if our pin was the one that triggered
+    if (gpio_event_detected(in_pin) && gpio_read(in_pin) == 1) {
+        n_rising++;             // Count the rising edge
+        gpio_event_clear(in_pin); // Reset the hardware bit
+        return 1;                // Success
+    }
+    
+    return 0; 
 }
 
 static void rising_init_fn(void) {
@@ -186,8 +207,19 @@ int timer_test_handler(uint32_t pc) {
     dev_barrier();
 
     // should look very similar to the timer interrupt handler.
-    todo("implement this by stealing pieces from 4-interrupts/0-timer-int");
+    // todo("implement this by stealing pieces from 4-interrupts/0-timer-int");
+    unsigned pending = GET32(IRQ_basic_pending);
 
+    // if this isn't true, could be a GPU interrupt 
+    // (as discussed in Broadcom): just return.  
+    // [confusing, since we didn't enable!]
+    if((pending & ARM_Timer_IRQ) == 0)
+        return 0;
+    n_interrupt++;
+
+    // Clear the ARM Timer interrupt: 
+    // Q: what happens, exactly, if we delete?
+    PUT32(ARM_Timer_IRQ_Clear, 1);
     dev_barrier();
     return 1;
 }

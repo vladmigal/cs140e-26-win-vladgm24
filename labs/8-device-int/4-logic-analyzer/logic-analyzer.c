@@ -6,14 +6,14 @@
  */
 #include "rpi.h"
 #include "rpi-interrupts.h"
-#include "libc/circular.h"
 #include "sw-uart.h"
 #include "cycle-count.h"
 
-// simple circular queue, suitable for interrupt
-// concurrency.
-//  libpi/libc/circular.h
-static cq_t uartQ;
+// interrupt record uint32_t array store pairs of
+//   [cycle count, previous pin value]
+enum { MAX_EVENTS = 1024 };
+static uint32_t event_buf[MAX_EVENTS];
+static volatile unsigned event_idx;
 
 enum { out_pin = 21, in_pin = 20 };
 static volatile unsigned n_rising_edge, n_falling_edge;
@@ -32,13 +32,23 @@ void interrupt_vector(unsigned pc) {
     unsigned s = cycle_cnt_read();
 
     dev_barrier();
-    unimplemented();
+
+    if(gpio_has_interrupt() && gpio_event_detected(in_pin)) {
+        unsigned cur = gpio_read(in_pin);
+        unsigned prev = !cur;
+
+        if(event_idx + 2 <= MAX_EVENTS) {
+            event_buf[event_idx++] = s;
+            event_buf[event_idx++] = prev;
+        }
+
+        gpio_event_clear(in_pin);
+    }
+
     dev_barrier();
 }
 
 void notmain() {
-    cq_init(&uartQ,1);
-
     // libpi/include/rpi-interrupt.h: initialize
     // default vectors.
     interrupt_init();
@@ -67,23 +77,24 @@ void notmain() {
 
     // this will cause transitions every time, so you can compare times.
     for(int l = 0; l < 2; l++) {
+        event_idx = 0;
+
         // note: uart start bit = 0, stop bit = 1;
         uint32_t b = 0b01010101;
         sw_uart_put8(&u, b);
         delay_ms(100);
-        printk("nevent=%d\n", cq_nelem(&uartQ)/(4*2));
+        printk("nevent=%d\n", event_idx / 2);
 
-        if(cq_empty(&uartQ)) 
-            panic("circular queue is empty?\n");
+        if(event_idx == 0)
+            panic("event buffer is empty?\n");
 
         // subtract the first reading to get the difference.
-        uint32_t last = cq_pop32(&uartQ);
-        cq_pop32(&uartQ);
+        uint32_t last = event_buf[0];
         unsigned nbit = 0;
-        while(!cq_empty(&uartQ)) {
-            unsigned ncycles    = cq_pop32(&uartQ);
-            unsigned v          = cq_pop32(&uartQ);
-            printk("\tnbit=%d: v=%d, cyc=%d\n", 
+        for(unsigned i = 2; i + 1 < event_idx; i += 2) {
+            unsigned ncycles = event_buf[i];
+            unsigned v = event_buf[i + 1];
+            printk("\tnbit=%d: v=%d, cyc=%d\n",
                     nbit, v, ncycles - last);
             last = ncycles;
             nbit++;

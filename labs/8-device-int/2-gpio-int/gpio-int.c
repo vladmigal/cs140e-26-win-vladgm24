@@ -9,8 +9,21 @@
 //
 // note: we can only get interrupts for <GPIO_INT0> since the
 // (the other pins are inaccessible for external devices).
+
+enum {
+    GPEDS0 = 0x20200040,
+};
+
+// define IRQ_PENDING_2 0x2000B208
+
 int gpio_has_interrupt(void) {
-    todo("implement: is there a GPIO_INT0 interrupt?\n");
+    // todo("implement: is there a GPIO_INT0 interrupt?\n");
+    dev_barrier();
+    // read the IRQ Pending 2 register
+    uint32_t pending = GET32(0x2000B208);
+    dev_barrier();
+    // return 1 if bit 17 is set, 0 otherwise
+    return (pending >> (GPIO_INT0-32)) & 1;
 }
 
 // p97 set to detect rising edge (0->1) on <pin>.
@@ -21,9 +34,16 @@ int gpio_has_interrupt(void) {
 //
 // also have to enable GPIO interrupts at all in <IRQ_Enable_2>
 void gpio_int_rising_edge(unsigned pin) {
-    if(pin>=32)
+    if(pin>=32) // no need for modulo logic, etc. 
         return;
-    todo("implement: detect rising edge\n");
+    dev_barrier();
+    // pin rising address
+    OR32(0x2020004C,1u << pin); 
+    dev_barrier();
+    // enable IRQ address
+    PUT32(0x2000B214, 1u << ( GPIO_INT0 - 32));  
+    dev_barrier(); 
+    // todo("implement: detect rising edge\n");
 }
 
 // p98: detect falling edge (1->0).  sampled using the system clock.  
@@ -36,7 +56,13 @@ void gpio_int_rising_edge(unsigned pin) {
 void gpio_int_falling_edge(unsigned pin) {
     if(pin>=32)
         return;
-    todo("implement: detect falling edge\n");
+    // todo("implement: detect falling edge\n");
+    dev_barrier();
+    OR32(0x20200058, 1u << pin); 
+    dev_barrier();
+    // enable IRQ addres 
+    PUT32(0x2000B214, 1u << ( GPIO_INT0 - 32));
+    dev_barrier();
 }
 
 // p96: a 1<<pin is set in EVENT_DETECT if <pin> triggered an interrupt.
@@ -45,12 +71,18 @@ void gpio_int_falling_edge(unsigned pin) {
 int gpio_event_detected(unsigned pin) {
     if(pin>=32)
         return 0;
-    todo("implement: is an event detected?\n");
+    dev_barrier();
+    uint32_t v = GET32(GPEDS0); 
+    uint32_t return_val = (v >> pin) & 1;
+    dev_barrier();
+    return return_val;
 }
 
 // p96: have to write a 1 to the pin to clear the event.
 void gpio_event_clear(unsigned pin) {
     if(pin>=32)
         return;
-    todo("implement: clear event on <pin>\n");
+    dev_barrier();
+    PUT32(GPEDS0, 1u << pin); // write a 1 to the bit to clear  
+    dev_barrier();
 }
