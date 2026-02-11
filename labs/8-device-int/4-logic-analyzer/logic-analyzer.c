@@ -5,6 +5,7 @@
  * NOTE: make sure you connect your GPIO 20 to your GPIO 21 (i.e., have it "loopback")
  */
 #include "rpi.h"
+#include "rpi-inline-asm.h"
 #include "rpi-interrupts.h"
 #include "sw-uart.h"
 #include "cycle-count.h"

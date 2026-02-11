@@ -57,8 +57,8 @@ Disassembly of section .text:
     80a8:	e1a00004 	mov	r0, r4
     80ac:	eb000017 	bl	8110 <printk>
     80b0:	e8bd8010 	pop	{r4, pc}
-    80b4:	00008ba0 	.word	0x00008ba0
-    80b8:	00008bc4 	.word	0x00008bc4
+    80b4:	00008b58 	.word	0x00008b58
+    80b8:	00008b7c 	.word	0x00008b7c
 
 000080bc <notmain>:
     80bc:	e92d4010 	push	{r4, lr}
@@ -77,11 +77,11 @@ Disassembly of section .text:
     80f0:	e59f0014 	ldr	r0, [pc, #20]	; 810c <notmain+0x50>
     80f4:	ebffffd1 	bl	8040 <measure_weird>
     80f8:	e8bd8010 	pop	{r4, pc}
-    80fc:	00008bf4 	.word	0x00008bf4
-    8100:	00008c38 	.word	0x00008c38
-    8104:	00008c44 	.word	0x00008c44
-    8108:	00008c5c 	.word	0x00008c5c
-    810c:	00008c74 	.word	0x00008c74
+    80fc:	00008bac 	.word	0x00008bac
+    8100:	00008bf0 	.word	0x00008bf0
+    8104:	00008bfc 	.word	0x00008bfc
+    8108:	00008c14 	.word	0x00008c14
+    810c:	00008c2c 	.word	0x00008c2c
 
 00008110 <printk>:
     8110:	e92d000f 	push	{r0, r1, r2, r3}
@@ -157,14 +157,14 @@ Disassembly of section .text:
     8220:	8afffff8 	bhi	8208 <emit_val+0xcc>
     8224:	e28dd030 	add	sp, sp, #48, 0	; 0x30
     8228:	e8bd8010 	pop	{r4, pc}
-    822c:	00008d3c 	.word	0x00008d3c
-    8230:	00008c84 	.word	0x00008c84
-    8234:	00008c94 	.word	0x00008c94
-    8238:	00008cb8 	.word	0x00008cb8
+    822c:	00008cf4 	.word	0x00008cf4
+    8230:	00008c3c 	.word	0x00008c3c
+    8234:	00008c4c 	.word	0x00008c4c
+    8238:	00008c70 	.word	0x00008c70
     823c:	cccccccd 	.word	0xcccccccd
-    8240:	00008cbc 	.word	0x00008cbc
-    8244:	00008cc8 	.word	0x00008cc8
-    8248:	00008dcc 	.word	0x00008dcc
+    8240:	00008c74 	.word	0x00008c74
+    8244:	00008c80 	.word	0x00008c80
+    8248:	00008d84 	.word	0x00008d84
 
 0000824c <vprintk>:
     824c:	e92d4030 	push	{r4, r5, lr}
@@ -336,17 +336,17 @@ Disassembly of section .text:
     84e4:	eb000025 	bl	8580 <clean_reboot>
     84e8:	e28dd014 	add	sp, sp, #20, 0
     84ec:	e8bd8030 	pop	{r4, r5, pc}
-    84f0:	00008dcc 	.word	0x00008dcc
-    84f4:	00008d48 	.word	0x00008d48
-    84f8:	00008c84 	.word	0x00008c84
-    84fc:	00008cdc 	.word	0x00008cdc
-    8500:	00008d14 	.word	0x00008d14
+    84f0:	00008d84 	.word	0x00008d84
+    84f4:	00008d00 	.word	0x00008d00
+    84f8:	00008c3c 	.word	0x00008c3c
+    84fc:	00008c94 	.word	0x00008c94
+    8500:	00008ccc 	.word	0x00008ccc
 
 00008504 <default_putchar>:
     8504:	e92d4010 	push	{r4, lr}
     8508:	e1a04000 	mov	r4, r0
     850c:	e6ef0070 	uxtb	r0, r0
-    8510:	eb0000ca 	bl	8840 <uart_put8>
+    8510:	eb0000a4 	bl	87a8 <uart_put8>
     8514:	e1a00004 	mov	r0, r4
     8518:	e8bd8010 	pop	{r4, pc}
 
@@ -356,7 +356,7 @@ Disassembly of section .text:
     8524:	e5830000 	str	r0, [r3]
     8528:	e1a00002 	mov	r0, r2
     852c:	e12fff1e 	bx	lr
-    8530:	00008dcc 	.word	0x00008dcc
+    8530:	00008d84 	.word	0x00008d84
 
 00008534 <caches_enable>:
     8534:	ee113f10 	mrc	15, 0, r3, cr1, cr0, {0}
@@ -386,17 +386,17 @@ Disassembly of section .text:
 00008580 <clean_reboot>:
     8580:	e92d4010 	push	{r4, lr}
     8584:	e59f0010 	ldr	r0, [pc, #16]	; 859c <clean_reboot+0x1c>
-    8588:	eb000165 	bl	8b24 <putk>
-    858c:	eb0000c6 	bl	88ac <uart_flush_tx>
+    8588:	eb0000c5 	bl	88a4 <putk>
+    858c:	eb0000be 	bl	888c <uart_flush_tx>
     8590:	e3a0000a 	mov	r0, #10, 0
     8594:	eb000036 	bl	8674 <delay_ms>
     8598:	eb000011 	bl	85e4 <rpi_reboot>
-    859c:	00008d50 	.word	0x00008d50
+    859c:	00008d08 	.word	0x00008d08
 
 000085a0 <program_end>:
     85a0:	e59f0000 	ldr	r0, [pc]	; 85a8 <program_end+0x8>
     85a4:	e12fff1e 	bx	lr
-    85a8:	00008dd0 	.word	0x00008dd0
+    85a8:	00008d88 	.word	0x00008d88
 
 000085ac <_cstart>:
     85ac:	e92d4010 	push	{r4, lr}
@@ -406,17 +406,17 @@ Disassembly of section .text:
     85bc:	33a02000 	movcc	r2, #0, 0
     85c0:	34c32001 	strbcc	r2, [r3], #1
     85c4:	3afffffa 	bcc	85b4 <_cstart+0x8>
-    85c8:	eb000045 	bl	86e4 <uart_init>
+    85c8:	eb000035 	bl	86a4 <uart_init>
     85cc:	e3a03001 	mov	r3, #1, 0
     85d0:	ee0f3f1c 	mcr	15, 0, r3, cr15, cr12, {0}
     85d4:	ebfffeb8 	bl	80bc <notmain>
     85d8:	ebffffe8 	bl	8580 <clean_reboot>
-    85dc:	00008dd0 	.word	0x00008dd0
-    85e0:	00008dd0 	.word	0x00008dd0
+    85dc:	00008d88 	.word	0x00008d88
+    85e0:	00008d88 	.word	0x00008d88
 
 000085e4 <rpi_reboot>:
     85e4:	e92d4010 	push	{r4, lr}
-    85e8:	eb0000af 	bl	88ac <uart_flush_tx>
+    85e8:	eb0000a7 	bl	888c <uart_flush_tx>
     85ec:	e3a0000a 	mov	r0, #10, 0
     85f0:	eb00001f 	bl	8674 <delay_ms>
     85f4:	e59f1014 	ldr	r1, [pc, #20]	; 8610 <rpi_reboot+0x2c>
@@ -440,10 +440,10 @@ Disassembly of section .text:
 
 00008634 <timer_get_usec>:
     8634:	e92d4010 	push	{r4, lr}
-    8638:	eb000151 	bl	8b84 <dev_barrier>
+    8638:	eb0000a6 	bl	88d8 <dev_barrier>
     863c:	ebfffff7 	bl	8620 <timer_get_usec_raw>
     8640:	e1a04000 	mov	r4, r0
-    8644:	eb00014e 	bl	8b84 <dev_barrier>
+    8644:	eb0000a3 	bl	88d8 <dev_barrier>
     8648:	e1a00004 	mov	r0, r4
     864c:	e8bd8010 	pop	{r4, pc}
 
@@ -474,379 +474,351 @@ Disassembly of section .text:
     869c:	ebfffff4 	bl	8674 <delay_ms>
     86a0:	e8bd8010 	pop	{r4, pc}
 
-000086a4 <and_in32>:
-    86a4:	e92d4070 	push	{r4, r5, r6, lr}
-    86a8:	e1a04000 	mov	r4, r0
-    86ac:	e1a05001 	mov	r5, r1
-    86b0:	ebfffe5d 	bl	802c <GET32>
-    86b4:	e0001005 	and	r1, r0, r5
-    86b8:	e1a00004 	mov	r0, r4
-    86bc:	ebfffe58 	bl	8024 <PUT32>
-    86c0:	e8bd8070 	pop	{r4, r5, r6, pc}
-
-000086c4 <or_in32>:
-    86c4:	e92d4070 	push	{r4, r5, r6, lr}
-    86c8:	e1a04000 	mov	r4, r0
-    86cc:	e1a05001 	mov	r5, r1
+000086a4 <uart_init>:
+    86a4:	e92d4010 	push	{r4, lr}
+    86a8:	eb00008a 	bl	88d8 <dev_barrier>
+    86ac:	e3a01002 	mov	r1, #2, 0
+    86b0:	e3a0000e 	mov	r0, #14, 0
+    86b4:	eb0000dd 	bl	8a30 <gpio_set_function>
+    86b8:	e3a01002 	mov	r1, #2, 0
+    86bc:	e3a0000f 	mov	r0, #15, 0
+    86c0:	eb0000da 	bl	8a30 <gpio_set_function>
+    86c4:	eb000083 	bl	88d8 <dev_barrier>
+    86c8:	e59f4074 	ldr	r4, [pc, #116]	; 8744 <uart_init+0xa0>
+    86cc:	e1a00004 	mov	r0, r4
     86d0:	ebfffe55 	bl	802c <GET32>
-    86d4:	e1801005 	orr	r1, r0, r5
+    86d4:	e3801001 	orr	r1, r0, #1, 0
     86d8:	e1a00004 	mov	r0, r4
     86dc:	ebfffe50 	bl	8024 <PUT32>
-    86e0:	e8bd8070 	pop	{r4, r5, r6, pc}
+    86e0:	eb00007c 	bl	88d8 <dev_barrier>
+    86e4:	e284405c 	add	r4, r4, #92, 0	; 0x5c
+    86e8:	e3a01000 	mov	r1, #0, 0
+    86ec:	e1a00004 	mov	r0, r4
+    86f0:	ebfffe4b 	bl	8024 <PUT32>
+    86f4:	e3a01000 	mov	r1, #0, 0
+    86f8:	e59f0048 	ldr	r0, [pc, #72]	; 8748 <uart_init+0xa4>
+    86fc:	ebfffe48 	bl	8024 <PUT32>
+    8700:	e3a01006 	mov	r1, #6, 0
+    8704:	e59f0040 	ldr	r0, [pc, #64]	; 874c <uart_init+0xa8>
+    8708:	ebfffe45 	bl	8024 <PUT32>
+    870c:	e3a01003 	mov	r1, #3, 0
+    8710:	e59f0038 	ldr	r0, [pc, #56]	; 8750 <uart_init+0xac>
+    8714:	ebfffe42 	bl	8024 <PUT32>
+    8718:	e3a01000 	mov	r1, #0, 0
+    871c:	e59f0030 	ldr	r0, [pc, #48]	; 8754 <uart_init+0xb0>
+    8720:	ebfffe3f 	bl	8024 <PUT32>
+    8724:	e59f102c 	ldr	r1, [pc, #44]	; 8758 <uart_init+0xb4>
+    8728:	e59f002c 	ldr	r0, [pc, #44]	; 875c <uart_init+0xb8>
+    872c:	ebfffe3c 	bl	8024 <PUT32>
+    8730:	e3a01003 	mov	r1, #3, 0
+    8734:	e1a00004 	mov	r0, r4
+    8738:	ebfffe39 	bl	8024 <PUT32>
+    873c:	eb000065 	bl	88d8 <dev_barrier>
+    8740:	e8bd8010 	pop	{r4, pc}
+    8744:	20215004 	.word	0x20215004
+    8748:	20215044 	.word	0x20215044
+    874c:	20215048 	.word	0x20215048
+    8750:	2021504c 	.word	0x2021504c
+    8754:	20215050 	.word	0x20215050
+    8758:	0000010e 	.word	0x0000010e
+    875c:	20215068 	.word	0x20215068
 
-000086e4 <uart_init>:
-    86e4:	e92d4010 	push	{r4, lr}
-    86e8:	eb000125 	bl	8b84 <dev_barrier>
-    86ec:	e3a01002 	mov	r1, #2, 0
-    86f0:	e3a0000e 	mov	r0, #14, 0
-    86f4:	eb0000cc 	bl	8a2c <gpio_set_function>
-    86f8:	e3a01002 	mov	r1, #2, 0
-    86fc:	e3a0000f 	mov	r0, #15, 0
-    8700:	eb0000c9 	bl	8a2c <gpio_set_function>
-    8704:	eb00011e 	bl	8b84 <dev_barrier>
-    8708:	e3a01001 	mov	r1, #1, 0
-    870c:	e59f0064 	ldr	r0, [pc, #100]	; 8778 <uart_init+0x94>
-    8710:	ebffffeb 	bl	86c4 <or_in32>
-    8714:	eb00011a 	bl	8b84 <dev_barrier>
-    8718:	e59f405c 	ldr	r4, [pc, #92]	; 877c <uart_init+0x98>
-    871c:	e3a01000 	mov	r1, #0, 0
-    8720:	e1a00004 	mov	r0, r4
-    8724:	ebfffe3e 	bl	8024 <PUT32>
-    8728:	e3a01000 	mov	r1, #0, 0
-    872c:	e59f004c 	ldr	r0, [pc, #76]	; 8780 <uart_init+0x9c>
-    8730:	ebfffe3b 	bl	8024 <PUT32>
-    8734:	e3a01003 	mov	r1, #3, 0
-    8738:	e59f0044 	ldr	r0, [pc, #68]	; 8784 <uart_init+0xa0>
-    873c:	ebfffe38 	bl	8024 <PUT32>
-    8740:	e3a01000 	mov	r1, #0, 0
-    8744:	e59f003c 	ldr	r0, [pc, #60]	; 8788 <uart_init+0xa4>
-    8748:	ebfffe35 	bl	8024 <PUT32>
-    874c:	e3a01006 	mov	r1, #6, 0
-    8750:	e59f0034 	ldr	r0, [pc, #52]	; 878c <uart_init+0xa8>
-    8754:	ebfffe32 	bl	8024 <PUT32>
-    8758:	e59f1030 	ldr	r1, [pc, #48]	; 8790 <uart_init+0xac>
-    875c:	e59f0030 	ldr	r0, [pc, #48]	; 8794 <uart_init+0xb0>
-    8760:	ebfffe2f 	bl	8024 <PUT32>
-    8764:	e3a01003 	mov	r1, #3, 0
-    8768:	e1a00004 	mov	r0, r4
-    876c:	ebfffe2c 	bl	8024 <PUT32>
-    8770:	eb000103 	bl	8b84 <dev_barrier>
-    8774:	e8bd8010 	pop	{r4, pc}
-    8778:	20215004 	.word	0x20215004
-    877c:	20215060 	.word	0x20215060
-    8780:	20215044 	.word	0x20215044
-    8784:	2021504c 	.word	0x2021504c
-    8788:	20215050 	.word	0x20215050
-    878c:	20215048 	.word	0x20215048
-    8790:	0000010e 	.word	0x0000010e
-    8794:	20215068 	.word	0x20215068
+00008760 <uart_disable>:
+    8760:	e92d4010 	push	{r4, lr}
+    8764:	eb00005b 	bl	88d8 <dev_barrier>
+    8768:	e59f4018 	ldr	r4, [pc, #24]	; 8788 <uart_disable+0x28>
+    876c:	e1a00004 	mov	r0, r4
+    8770:	ebfffe2d 	bl	802c <GET32>
+    8774:	e1a01000 	mov	r1, r0
+    8778:	e1a00004 	mov	r0, r4
+    877c:	ebfffe28 	bl	8024 <PUT32>
+    8780:	eb000054 	bl	88d8 <dev_barrier>
+    8784:	e8bd8010 	pop	{r4, pc}
+    8788:	20215004 	.word	0x20215004
 
-00008798 <uart_rx_disable>:
-    8798:	e92d4010 	push	{r4, lr}
-    879c:	eb0000f8 	bl	8b84 <dev_barrier>
-    87a0:	e3a01002 	mov	r1, #2, 0
-    87a4:	e59f0008 	ldr	r0, [pc, #8]	; 87b4 <uart_rx_disable+0x1c>
-    87a8:	ebfffe1d 	bl	8024 <PUT32>
-    87ac:	eb0000f4 	bl	8b84 <dev_barrier>
-    87b0:	e8bd8010 	pop	{r4, pc}
-    87b4:	20215060 	.word	0x20215060
+0000878c <uart_can_put8>:
+    878c:	e92d4010 	push	{r4, lr}
+    8790:	e59f000c 	ldr	r0, [pc, #12]	; 87a4 <uart_can_put8+0x18>
+    8794:	ebfffe24 	bl	802c <GET32>
+    8798:	e1a000a0 	lsr	r0, r0, #1
+    879c:	e2000001 	and	r0, r0, #1, 0
+    87a0:	e8bd8010 	pop	{r4, pc}
+    87a4:	20215064 	.word	0x20215064
 
-000087b8 <uart_can_getc>:
-    87b8:	e92d4010 	push	{r4, lr}
-    87bc:	e59f0008 	ldr	r0, [pc, #8]	; 87cc <uart_can_getc+0x14>
-    87c0:	ebfffe19 	bl	802c <GET32>
-    87c4:	e2000001 	and	r0, r0, #1, 0
-    87c8:	e8bd8010 	pop	{r4, pc}
-    87cc:	20215054 	.word	0x20215054
+000087a8 <uart_put8>:
+    87a8:	e92d4010 	push	{r4, lr}
+    87ac:	e1a04000 	mov	r4, r0
+    87b0:	eb000048 	bl	88d8 <dev_barrier>
+    87b4:	ebfffff4 	bl	878c <uart_can_put8>
+    87b8:	e3500000 	cmp	r0, #0, 0
+    87bc:	1a000001 	bne	87c8 <uart_put8+0x20>
+    87c0:	eb00004a 	bl	88f0 <rpi_wait>
+    87c4:	eafffffa 	b	87b4 <uart_put8+0xc>
+    87c8:	e1a01004 	mov	r1, r4
+    87cc:	e59f000c 	ldr	r0, [pc, #12]	; 87e0 <uart_put8+0x38>
+    87d0:	ebfffe13 	bl	8024 <PUT32>
+    87d4:	eb00003f 	bl	88d8 <dev_barrier>
+    87d8:	e3a00001 	mov	r0, #1, 0
+    87dc:	e8bd8010 	pop	{r4, pc}
+    87e0:	20215040 	.word	0x20215040
 
-000087d0 <uart_can_get8>:
-    87d0:	e92d4010 	push	{r4, lr}
-    87d4:	ebfffff7 	bl	87b8 <uart_can_getc>
-    87d8:	e8bd8010 	pop	{r4, pc}
-
-000087dc <uart_can_putc>:
-    87dc:	e92d4010 	push	{r4, lr}
-    87e0:	e59f0010 	ldr	r0, [pc, #16]	; 87f8 <uart_can_putc+0x1c>
-    87e4:	ebfffe10 	bl	802c <GET32>
-    87e8:	e3100020 	tst	r0, #32, 0
-    87ec:	13a00001 	movne	r0, #1, 0
-    87f0:	03a00000 	moveq	r0, #0, 0
-    87f4:	e8bd8010 	pop	{r4, pc}
-    87f8:	20215054 	.word	0x20215054
-
-000087fc <uart_can_put8>:
-    87fc:	e92d4010 	push	{r4, lr}
-    8800:	ebfffff5 	bl	87dc <uart_can_putc>
+000087e4 <uart_has_data>:
+    87e4:	e92d4010 	push	{r4, lr}
+    87e8:	e59f0018 	ldr	r0, [pc, #24]	; 8808 <uart_has_data+0x24>
+    87ec:	ebfffe0e 	bl	802c <GET32>
+    87f0:	e3100001 	tst	r0, #1, 0
+    87f4:	1a000001 	bne	8800 <uart_has_data+0x1c>
+    87f8:	e3a00000 	mov	r0, #0, 0
+    87fc:	e8bd8010 	pop	{r4, pc}
+    8800:	e3a00001 	mov	r0, #1, 0
     8804:	e8bd8010 	pop	{r4, pc}
+    8808:	20215064 	.word	0x20215064
 
-00008808 <uart_get8>:
-    8808:	e92d4010 	push	{r4, lr}
-    880c:	eb0000dc 	bl	8b84 <dev_barrier>
-    8810:	ea000000 	b	8818 <uart_get8+0x10>
-    8814:	eb0000e0 	bl	8b9c <rpi_wait>
-    8818:	ebffffe6 	bl	87b8 <uart_can_getc>
-    881c:	e3500000 	cmp	r0, #0, 0
-    8820:	0afffffb 	beq	8814 <uart_get8+0xc>
-    8824:	e59f0010 	ldr	r0, [pc, #16]	; 883c <uart_get8+0x34>
-    8828:	ebfffdff 	bl	802c <GET32>
-    882c:	e6ef4070 	uxtb	r4, r0
-    8830:	eb0000d3 	bl	8b84 <dev_barrier>
-    8834:	e1a00004 	mov	r0, r4
-    8838:	e8bd8010 	pop	{r4, pc}
-    883c:	20215040 	.word	0x20215040
+0000880c <uart_get8>:
+    880c:	e92d4010 	push	{r4, lr}
+    8810:	eb000030 	bl	88d8 <dev_barrier>
+    8814:	ebfffff2 	bl	87e4 <uart_has_data>
+    8818:	e3500000 	cmp	r0, #0, 0
+    881c:	1a000001 	bne	8828 <uart_get8+0x1c>
+    8820:	eb000032 	bl	88f0 <rpi_wait>
+    8824:	eafffffa 	b	8814 <uart_get8+0x8>
+    8828:	e59f0010 	ldr	r0, [pc, #16]	; 8840 <uart_get8+0x34>
+    882c:	ebfffdfe 	bl	802c <GET32>
+    8830:	e6ef4070 	uxtb	r4, r0
+    8834:	eb000027 	bl	88d8 <dev_barrier>
+    8838:	e1a00004 	mov	r0, r4
+    883c:	e8bd8010 	pop	{r4, pc}
+    8840:	20215040 	.word	0x20215040
 
-00008840 <uart_put8>:
-    8840:	e92d4010 	push	{r4, lr}
-    8844:	e1a04000 	mov	r4, r0
-    8848:	eb0000cd 	bl	8b84 <dev_barrier>
-    884c:	ea000000 	b	8854 <uart_put8+0x14>
-    8850:	eb0000d1 	bl	8b9c <rpi_wait>
-    8854:	ebffffe0 	bl	87dc <uart_can_putc>
-    8858:	e3500000 	cmp	r0, #0, 0
-    885c:	0afffffb 	beq	8850 <uart_put8+0x10>
-    8860:	e1a01004 	mov	r1, r4
-    8864:	e59f000c 	ldr	r0, [pc, #12]	; 8878 <uart_put8+0x38>
-    8868:	ebfffded 	bl	8024 <PUT32>
-    886c:	eb0000c4 	bl	8b84 <dev_barrier>
-    8870:	e3a00001 	mov	r0, #1, 0
-    8874:	e8bd8010 	pop	{r4, pc}
-    8878:	20215040 	.word	0x20215040
+00008844 <uart_get8_async>:
+    8844:	e92d4010 	push	{r4, lr}
+    8848:	ebffffe5 	bl	87e4 <uart_has_data>
+    884c:	e3500000 	cmp	r0, #0, 0
+    8850:	0a000001 	beq	885c <uart_get8_async+0x18>
+    8854:	ebffffec 	bl	880c <uart_get8>
+    8858:	e8bd8010 	pop	{r4, pc}
+    885c:	e3e00000 	mvn	r0, #0, 0
+    8860:	e8bd8010 	pop	{r4, pc}
 
-0000887c <uart_has_data>:
-    887c:	e92d4010 	push	{r4, lr}
-    8880:	eb0000bf 	bl	8b84 <dev_barrier>
-    8884:	ebffffcb 	bl	87b8 <uart_can_getc>
-    8888:	e8bd8010 	pop	{r4, pc}
+00008864 <uart_tx_is_empty>:
+    8864:	e92d4010 	push	{r4, lr}
+    8868:	e59f0018 	ldr	r0, [pc, #24]	; 8888 <uart_tx_is_empty+0x24>
+    886c:	ebfffdee 	bl	802c <GET32>
+    8870:	e3100040 	tst	r0, #64, 0	; 0x40
+    8874:	1a000001 	bne	8880 <uart_tx_is_empty+0x1c>
+    8878:	e3a00000 	mov	r0, #0, 0
+    887c:	e8bd8010 	pop	{r4, pc}
+    8880:	e3a00001 	mov	r0, #1, 0
+    8884:	e8bd8010 	pop	{r4, pc}
+    8888:	20215054 	.word	0x20215054
 
-0000888c <uart_tx_is_empty>:
+0000888c <uart_flush_tx>:
     888c:	e92d4010 	push	{r4, lr}
-    8890:	eb0000bb 	bl	8b84 <dev_barrier>
-    8894:	e59f000c 	ldr	r0, [pc, #12]	; 88a8 <uart_tx_is_empty+0x1c>
-    8898:	ebfffde3 	bl	802c <GET32>
-    889c:	e1a004a0 	lsr	r0, r0, #9
-    88a0:	e2000001 	and	r0, r0, #1, 0
-    88a4:	e8bd8010 	pop	{r4, pc}
-    88a8:	20215064 	.word	0x20215064
+    8890:	ebfffff3 	bl	8864 <uart_tx_is_empty>
+    8894:	e3500000 	cmp	r0, #0, 0
+    8898:	18bd8010 	popne	{r4, pc}
+    889c:	eb000013 	bl	88f0 <rpi_wait>
+    88a0:	eafffffa 	b	8890 <uart_flush_tx+0x4>
 
-000088ac <uart_flush_tx>:
-    88ac:	e92d4010 	push	{r4, lr}
-    88b0:	ea000000 	b	88b8 <uart_flush_tx+0xc>
-    88b4:	eb0000b8 	bl	8b9c <rpi_wait>
-    88b8:	ebfffff3 	bl	888c <uart_tx_is_empty>
-    88bc:	e3500000 	cmp	r0, #0, 0
-    88c0:	0afffffb 	beq	88b4 <uart_flush_tx+0x8>
-    88c4:	e8bd8010 	pop	{r4, pc}
+000088a4 <putk>:
+    88a4:	e92d4010 	push	{r4, lr}
+    88a8:	e1a04000 	mov	r4, r0
+    88ac:	e5d40000 	ldrb	r0, [r4]
+    88b0:	e3500000 	cmp	r0, #0, 0
+    88b4:	0a000004 	beq	88cc <putk+0x28>
+    88b8:	e59f3014 	ldr	r3, [pc, #20]	; 88d4 <putk+0x30>
+    88bc:	e5933000 	ldr	r3, [r3]
+    88c0:	e12fff33 	blx	r3
+    88c4:	e2844001 	add	r4, r4, #1, 0
+    88c8:	eafffff7 	b	88ac <putk+0x8>
+    88cc:	e3a00001 	mov	r0, #1, 0
+    88d0:	e8bd8010 	pop	{r4, pc}
+    88d4:	00008d84 	.word	0x00008d84
 
-000088c8 <uart_disable>:
-    88c8:	e92d4010 	push	{r4, lr}
-    88cc:	ebfffff6 	bl	88ac <uart_flush_tx>
-    88d0:	eb0000ab 	bl	8b84 <dev_barrier>
-    88d4:	e3e01001 	mvn	r1, #1, 0
-    88d8:	e59f0008 	ldr	r0, [pc, #8]	; 88e8 <uart_disable+0x20>
-    88dc:	ebffff70 	bl	86a4 <and_in32>
-    88e0:	eb0000a7 	bl	8b84 <dev_barrier>
-    88e4:	e8bd8010 	pop	{r4, pc}
-    88e8:	20215004 	.word	0x20215004
+000088d8 <dev_barrier>:
+    88d8:	ea000002 	b	88e8 <dsb>
 
-000088ec <using_staff_uart>:
+000088dc <dmb>:
+    88dc:	e3a00000 	mov	r0, #0, 0
+    88e0:	ee070fba 	mcr	15, 0, r0, cr7, cr10, {5}
+    88e4:	e12fff1e 	bx	lr
+
+000088e8 <dsb>:
+    88e8:	ee070f9a 	mcr	15, 0, r0, cr7, cr10, {4}
     88ec:	e12fff1e 	bx	lr
 
-000088f0 <bit_clear>:
-    88f0:	e0423001 	sub	r3, r2, r1
-    88f4:	e2832001 	add	r2, r3, #1, 0
-    88f8:	e3a03001 	mov	r3, #1, 0
-    88fc:	e1a03213 	lsl	r3, r3, r2
-    8900:	e2433001 	sub	r3, r3, #1, 0
-    8904:	e1c00113 	bic	r0, r0, r3, lsl r1
-    8908:	e12fff1e 	bx	lr
+000088f0 <rpi_wait>:
+    88f0:	e12fff1e 	bx	lr
 
-0000890c <gpio_set_on>:
-    890c:	e92d4010 	push	{r4, lr}
-    8910:	e1a04000 	mov	r4, r0
-    8914:	e3500035 	cmp	r0, #53, 0	; 0x35
-    8918:	8a000007 	bhi	893c <gpio_set_on+0x30>
-    891c:	e204301f 	and	r3, r4, #31, 0
-    8920:	e59f0024 	ldr	r0, [pc, #36]	; 894c <gpio_set_on+0x40>
-    8924:	e08002a4 	add	r0, r0, r4, lsr #5
-    8928:	e3a01001 	mov	r1, #1, 0
-    892c:	e1a01311 	lsl	r1, r1, r3
-    8930:	e1a00100 	lsl	r0, r0, #2
-    8934:	ebfffdba 	bl	8024 <PUT32>
-    8938:	e8bd8010 	pop	{r4, pc}
-    893c:	e1a01000 	mov	r1, r0
-    8940:	e59f0008 	ldr	r0, [pc, #8]	; 8950 <gpio_set_on+0x44>
-    8944:	eb000083 	bl	8b58 <gpio_panic>
-    8948:	eafffff3 	b	891c <gpio_set_on+0x10>
-    894c:	08080007 	.word	0x08080007
-    8950:	00008d5c 	.word	0x00008d5c
+000088f4 <bit_clear>:
+    88f4:	e0423001 	sub	r3, r2, r1
+    88f8:	e2832001 	add	r2, r3, #1, 0
+    88fc:	e3a03001 	mov	r3, #1, 0
+    8900:	e1a03213 	lsl	r3, r3, r2
+    8904:	e2433001 	sub	r3, r3, #1, 0
+    8908:	e1c00113 	bic	r0, r0, r3, lsl r1
+    890c:	e12fff1e 	bx	lr
 
-00008954 <gpio_set_off>:
-    8954:	e92d4010 	push	{r4, lr}
-    8958:	e1a04000 	mov	r4, r0
-    895c:	e3500035 	cmp	r0, #53, 0	; 0x35
-    8960:	8a000007 	bhi	8984 <gpio_set_off+0x30>
-    8964:	e204301f 	and	r3, r4, #31, 0
-    8968:	e59f0024 	ldr	r0, [pc, #36]	; 8994 <gpio_set_off+0x40>
-    896c:	e08002a4 	add	r0, r0, r4, lsr #5
-    8970:	e3a01001 	mov	r1, #1, 0
-    8974:	e1a01311 	lsl	r1, r1, r3
-    8978:	e1a00100 	lsl	r0, r0, #2
-    897c:	ebfffda8 	bl	8024 <PUT32>
-    8980:	e8bd8010 	pop	{r4, pc}
-    8984:	e1a01000 	mov	r1, r0
-    8988:	e59f0008 	ldr	r0, [pc, #8]	; 8998 <gpio_set_off+0x44>
-    898c:	eb000071 	bl	8b58 <gpio_panic>
-    8990:	eafffff3 	b	8964 <gpio_set_off+0x10>
-    8994:	0808000a 	.word	0x0808000a
-    8998:	00008d5c 	.word	0x00008d5c
+00008910 <gpio_set_on>:
+    8910:	e92d4010 	push	{r4, lr}
+    8914:	e1a04000 	mov	r4, r0
+    8918:	e3500035 	cmp	r0, #53, 0	; 0x35
+    891c:	8a000007 	bhi	8940 <gpio_set_on+0x30>
+    8920:	e204301f 	and	r3, r4, #31, 0
+    8924:	e59f0024 	ldr	r0, [pc, #36]	; 8950 <gpio_set_on+0x40>
+    8928:	e08002a4 	add	r0, r0, r4, lsr #5
+    892c:	e3a01001 	mov	r1, #1, 0
+    8930:	e1a01311 	lsl	r1, r1, r3
+    8934:	e1a00100 	lsl	r0, r0, #2
+    8938:	ebfffdb9 	bl	8024 <PUT32>
+    893c:	e8bd8010 	pop	{r4, pc}
+    8940:	e1a01000 	mov	r1, r0
+    8944:	e59f0008 	ldr	r0, [pc, #8]	; 8954 <gpio_set_on+0x44>
+    8948:	eb000076 	bl	8b28 <gpio_panic>
+    894c:	eafffff3 	b	8920 <gpio_set_on+0x10>
+    8950:	08080007 	.word	0x08080007
+    8954:	00008d14 	.word	0x00008d14
 
-0000899c <gpio_write>:
-    899c:	e92d4070 	push	{r4, r5, r6, lr}
-    89a0:	e1a04000 	mov	r4, r0
-    89a4:	e1a05001 	mov	r5, r1
-    89a8:	e3500035 	cmp	r0, #53, 0	; 0x35
-    89ac:	8a000004 	bhi	89c4 <gpio_write+0x28>
-    89b0:	e3550000 	cmp	r5, #0, 0
-    89b4:	0a000006 	beq	89d4 <gpio_write+0x38>
-    89b8:	e1a00004 	mov	r0, r4
-    89bc:	ebffffd2 	bl	890c <gpio_set_on>
-    89c0:	e8bd8070 	pop	{r4, r5, r6, pc}
-    89c4:	e1a01000 	mov	r1, r0
-    89c8:	e59f0010 	ldr	r0, [pc, #16]	; 89e0 <gpio_write+0x44>
-    89cc:	eb000061 	bl	8b58 <gpio_panic>
-    89d0:	eafffff6 	b	89b0 <gpio_write+0x14>
-    89d4:	e1a00004 	mov	r0, r4
-    89d8:	ebffffdd 	bl	8954 <gpio_set_off>
-    89dc:	e8bd8070 	pop	{r4, r5, r6, pc}
-    89e0:	00008d5c 	.word	0x00008d5c
+00008958 <gpio_set_off>:
+    8958:	e92d4010 	push	{r4, lr}
+    895c:	e1a04000 	mov	r4, r0
+    8960:	e3500035 	cmp	r0, #53, 0	; 0x35
+    8964:	8a000007 	bhi	8988 <gpio_set_off+0x30>
+    8968:	e204301f 	and	r3, r4, #31, 0
+    896c:	e59f0024 	ldr	r0, [pc, #36]	; 8998 <gpio_set_off+0x40>
+    8970:	e08002a4 	add	r0, r0, r4, lsr #5
+    8974:	e3a01001 	mov	r1, #1, 0
+    8978:	e1a01311 	lsl	r1, r1, r3
+    897c:	e1a00100 	lsl	r0, r0, #2
+    8980:	ebfffda7 	bl	8024 <PUT32>
+    8984:	e8bd8010 	pop	{r4, pc}
+    8988:	e1a01000 	mov	r1, r0
+    898c:	e59f0008 	ldr	r0, [pc, #8]	; 899c <gpio_set_off+0x44>
+    8990:	eb000064 	bl	8b28 <gpio_panic>
+    8994:	eafffff3 	b	8968 <gpio_set_off+0x10>
+    8998:	0808000a 	.word	0x0808000a
+    899c:	00008d14 	.word	0x00008d14
 
-000089e4 <gpio_read>:
-    89e4:	e92d4070 	push	{r4, r5, r6, lr}
-    89e8:	e1a04000 	mov	r4, r0
-    89ec:	e3500035 	cmp	r0, #53, 0	; 0x35
-    89f0:	8a000007 	bhi	8a14 <gpio_read+0x30>
-    89f4:	e204501f 	and	r5, r4, #31, 0
-    89f8:	e59f0024 	ldr	r0, [pc, #36]	; 8a24 <gpio_read+0x40>
-    89fc:	e08002a4 	add	r0, r0, r4, lsr #5
-    8a00:	e1a00100 	lsl	r0, r0, #2
-    8a04:	ebfffd88 	bl	802c <GET32>
-    8a08:	e1a00530 	lsr	r0, r0, r5
-    8a0c:	e2000001 	and	r0, r0, #1, 0
-    8a10:	e8bd8070 	pop	{r4, r5, r6, pc}
-    8a14:	e1a01000 	mov	r1, r0
-    8a18:	e59f0008 	ldr	r0, [pc, #8]	; 8a28 <gpio_read+0x44>
-    8a1c:	eb00004d 	bl	8b58 <gpio_panic>
-    8a20:	eafffff3 	b	89f4 <gpio_read+0x10>
-    8a24:	0808000d 	.word	0x0808000d
-    8a28:	00008d5c 	.word	0x00008d5c
+000089a0 <gpio_write>:
+    89a0:	e92d4070 	push	{r4, r5, r6, lr}
+    89a4:	e1a04000 	mov	r4, r0
+    89a8:	e1a05001 	mov	r5, r1
+    89ac:	e3500035 	cmp	r0, #53, 0	; 0x35
+    89b0:	8a000004 	bhi	89c8 <gpio_write+0x28>
+    89b4:	e3550000 	cmp	r5, #0, 0
+    89b8:	0a000006 	beq	89d8 <gpio_write+0x38>
+    89bc:	e1a00004 	mov	r0, r4
+    89c0:	ebffffd2 	bl	8910 <gpio_set_on>
+    89c4:	e8bd8070 	pop	{r4, r5, r6, pc}
+    89c8:	e1a01000 	mov	r1, r0
+    89cc:	e59f0010 	ldr	r0, [pc, #16]	; 89e4 <gpio_write+0x44>
+    89d0:	eb000054 	bl	8b28 <gpio_panic>
+    89d4:	eafffff6 	b	89b4 <gpio_write+0x14>
+    89d8:	e1a00004 	mov	r0, r4
+    89dc:	ebffffdd 	bl	8958 <gpio_set_off>
+    89e0:	e8bd8070 	pop	{r4, r5, r6, pc}
+    89e4:	00008d14 	.word	0x00008d14
 
-00008a2c <gpio_set_function>:
-    8a2c:	e92d4070 	push	{r4, r5, r6, lr}
-    8a30:	e1a04000 	mov	r4, r0
-    8a34:	e1a06001 	mov	r6, r1
-    8a38:	e3500035 	cmp	r0, #53, 0	; 0x35
-    8a3c:	8a000013 	bhi	8a90 <gpio_set_function+0x64>
-    8a40:	e3d63007 	bics	r3, r6, #7, 0
-    8a44:	1a000015 	bne	8aa0 <gpio_set_function+0x74>
-    8a48:	e59f3060 	ldr	r3, [pc, #96]	; 8ab0 <gpio_set_function+0x84>
-    8a4c:	e0832493 	umull	r2, r3, r3, r4
-    8a50:	e1a031a3 	lsr	r3, r3, #3
-    8a54:	e0835103 	add	r5, r3, r3, lsl #2
-    8a58:	e0445085 	sub	r5, r4, r5, lsl #1
-    8a5c:	e2833302 	add	r3, r3, #134217728	; 0x8000000
-    8a60:	e2833702 	add	r3, r3, #524288	; 0x80000
-    8a64:	e1a04103 	lsl	r4, r3, #2
-    8a68:	e0855085 	add	r5, r5, r5, lsl #1
-    8a6c:	e1a00004 	mov	r0, r4
-    8a70:	ebfffd6d 	bl	802c <GET32>
-    8a74:	e2852002 	add	r2, r5, #2, 0
-    8a78:	e1a01005 	mov	r1, r5
-    8a7c:	ebffff9b 	bl	88f0 <bit_clear>
-    8a80:	e1801516 	orr	r1, r0, r6, lsl r5
-    8a84:	e1a00004 	mov	r0, r4
-    8a88:	ebfffd65 	bl	8024 <PUT32>
-    8a8c:	e8bd8070 	pop	{r4, r5, r6, pc}
-    8a90:	e1a01000 	mov	r1, r0
-    8a94:	e59f0018 	ldr	r0, [pc, #24]	; 8ab4 <gpio_set_function+0x88>
-    8a98:	eb00002e 	bl	8b58 <gpio_panic>
-    8a9c:	eaffffe7 	b	8a40 <gpio_set_function+0x14>
-    8aa0:	e1a01006 	mov	r1, r6
-    8aa4:	e59f000c 	ldr	r0, [pc, #12]	; 8ab8 <gpio_set_function+0x8c>
-    8aa8:	eb00002a 	bl	8b58 <gpio_panic>
-    8aac:	eaffffe5 	b	8a48 <gpio_set_function+0x1c>
-    8ab0:	cccccccd 	.word	0xcccccccd
-    8ab4:	00008d5c 	.word	0x00008d5c
-    8ab8:	00008d6c 	.word	0x00008d6c
+000089e8 <gpio_read>:
+    89e8:	e92d4070 	push	{r4, r5, r6, lr}
+    89ec:	e1a04000 	mov	r4, r0
+    89f0:	e3500035 	cmp	r0, #53, 0	; 0x35
+    89f4:	8a000007 	bhi	8a18 <gpio_read+0x30>
+    89f8:	e204501f 	and	r5, r4, #31, 0
+    89fc:	e59f0024 	ldr	r0, [pc, #36]	; 8a28 <gpio_read+0x40>
+    8a00:	e08002a4 	add	r0, r0, r4, lsr #5
+    8a04:	e1a00100 	lsl	r0, r0, #2
+    8a08:	ebfffd87 	bl	802c <GET32>
+    8a0c:	e1a00530 	lsr	r0, r0, r5
+    8a10:	e2000001 	and	r0, r0, #1, 0
+    8a14:	e8bd8070 	pop	{r4, r5, r6, pc}
+    8a18:	e1a01000 	mov	r1, r0
+    8a1c:	e59f0008 	ldr	r0, [pc, #8]	; 8a2c <gpio_read+0x44>
+    8a20:	eb000040 	bl	8b28 <gpio_panic>
+    8a24:	eafffff3 	b	89f8 <gpio_read+0x10>
+    8a28:	0808000d 	.word	0x0808000d
+    8a2c:	00008d14 	.word	0x00008d14
 
-00008abc <gpio_set_output>:
-    8abc:	e92d4010 	push	{r4, lr}
-    8ac0:	e1a04000 	mov	r4, r0
-    8ac4:	e3500035 	cmp	r0, #53, 0	; 0x35
-    8ac8:	8a000003 	bhi	8adc <gpio_set_output+0x20>
-    8acc:	e3a01001 	mov	r1, #1, 0
-    8ad0:	e1a00004 	mov	r0, r4
-    8ad4:	ebffffd4 	bl	8a2c <gpio_set_function>
-    8ad8:	e8bd8010 	pop	{r4, pc}
-    8adc:	e1a01000 	mov	r1, r0
-    8ae0:	e59f0004 	ldr	r0, [pc, #4]	; 8aec <gpio_set_output+0x30>
-    8ae4:	eb00001b 	bl	8b58 <gpio_panic>
-    8ae8:	eafffff7 	b	8acc <gpio_set_output+0x10>
-    8aec:	00008d5c 	.word	0x00008d5c
+00008a30 <gpio_set_function>:
+    8a30:	e92d4070 	push	{r4, r5, r6, lr}
+    8a34:	e1a04000 	mov	r4, r0
+    8a38:	e1a06001 	mov	r6, r1
+    8a3c:	e3500035 	cmp	r0, #53, 0	; 0x35
+    8a40:	8a000013 	bhi	8a94 <gpio_set_function+0x64>
+    8a44:	e3d63007 	bics	r3, r6, #7, 0
+    8a48:	1a000015 	bne	8aa4 <gpio_set_function+0x74>
+    8a4c:	e59f3060 	ldr	r3, [pc, #96]	; 8ab4 <gpio_set_function+0x84>
+    8a50:	e0832493 	umull	r2, r3, r3, r4
+    8a54:	e1a031a3 	lsr	r3, r3, #3
+    8a58:	e0835103 	add	r5, r3, r3, lsl #2
+    8a5c:	e0445085 	sub	r5, r4, r5, lsl #1
+    8a60:	e2833302 	add	r3, r3, #134217728	; 0x8000000
+    8a64:	e2833702 	add	r3, r3, #524288	; 0x80000
+    8a68:	e1a04103 	lsl	r4, r3, #2
+    8a6c:	e0855085 	add	r5, r5, r5, lsl #1
+    8a70:	e1a00004 	mov	r0, r4
+    8a74:	ebfffd6c 	bl	802c <GET32>
+    8a78:	e2852002 	add	r2, r5, #2, 0
+    8a7c:	e1a01005 	mov	r1, r5
+    8a80:	ebffff9b 	bl	88f4 <bit_clear>
+    8a84:	e1801516 	orr	r1, r0, r6, lsl r5
+    8a88:	e1a00004 	mov	r0, r4
+    8a8c:	ebfffd64 	bl	8024 <PUT32>
+    8a90:	e8bd8070 	pop	{r4, r5, r6, pc}
+    8a94:	e1a01000 	mov	r1, r0
+    8a98:	e59f0018 	ldr	r0, [pc, #24]	; 8ab8 <gpio_set_function+0x88>
+    8a9c:	eb000021 	bl	8b28 <gpio_panic>
+    8aa0:	eaffffe7 	b	8a44 <gpio_set_function+0x14>
+    8aa4:	e1a01006 	mov	r1, r6
+    8aa8:	e59f000c 	ldr	r0, [pc, #12]	; 8abc <gpio_set_function+0x8c>
+    8aac:	eb00001d 	bl	8b28 <gpio_panic>
+    8ab0:	eaffffe5 	b	8a4c <gpio_set_function+0x1c>
+    8ab4:	cccccccd 	.word	0xcccccccd
+    8ab8:	00008d14 	.word	0x00008d14
+    8abc:	00008d24 	.word	0x00008d24
 
-00008af0 <gpio_set_input>:
-    8af0:	e92d4010 	push	{r4, lr}
-    8af4:	e1a04000 	mov	r4, r0
-    8af8:	e3500035 	cmp	r0, #53, 0	; 0x35
-    8afc:	8a000003 	bhi	8b10 <gpio_set_input+0x20>
-    8b00:	e3a01000 	mov	r1, #0, 0
-    8b04:	e1a00004 	mov	r0, r4
-    8b08:	ebffffc7 	bl	8a2c <gpio_set_function>
-    8b0c:	e8bd8010 	pop	{r4, pc}
-    8b10:	e1a01000 	mov	r1, r0
-    8b14:	e59f0004 	ldr	r0, [pc, #4]	; 8b20 <gpio_set_input+0x30>
-    8b18:	eb00000e 	bl	8b58 <gpio_panic>
-    8b1c:	eafffff7 	b	8b00 <gpio_set_input+0x10>
-    8b20:	00008d5c 	.word	0x00008d5c
+00008ac0 <gpio_set_output>:
+    8ac0:	e92d4010 	push	{r4, lr}
+    8ac4:	e1a04000 	mov	r4, r0
+    8ac8:	e3500035 	cmp	r0, #53, 0	; 0x35
+    8acc:	8a000003 	bhi	8ae0 <gpio_set_output+0x20>
+    8ad0:	e3a01001 	mov	r1, #1, 0
+    8ad4:	e1a00004 	mov	r0, r4
+    8ad8:	ebffffd4 	bl	8a30 <gpio_set_function>
+    8adc:	e8bd8010 	pop	{r4, pc}
+    8ae0:	e1a01000 	mov	r1, r0
+    8ae4:	e59f0004 	ldr	r0, [pc, #4]	; 8af0 <gpio_set_output+0x30>
+    8ae8:	eb00000e 	bl	8b28 <gpio_panic>
+    8aec:	eafffff7 	b	8ad0 <gpio_set_output+0x10>
+    8af0:	00008d14 	.word	0x00008d14
 
-00008b24 <putk>:
-    8b24:	e92d4010 	push	{r4, lr}
-    8b28:	e1a04000 	mov	r4, r0
-    8b2c:	e5d40000 	ldrb	r0, [r4]
-    8b30:	e3500000 	cmp	r0, #0, 0
-    8b34:	0a000004 	beq	8b4c <putk+0x28>
-    8b38:	e59f3014 	ldr	r3, [pc, #20]	; 8b54 <putk+0x30>
-    8b3c:	e5933000 	ldr	r3, [r3]
-    8b40:	e12fff33 	blx	r3
-    8b44:	e2844001 	add	r4, r4, #1, 0
-    8b48:	eafffff7 	b	8b2c <putk+0x8>
-    8b4c:	e3a00001 	mov	r0, #1, 0
-    8b50:	e8bd8010 	pop	{r4, pc}
-    8b54:	00008dcc 	.word	0x00008dcc
+00008af4 <gpio_set_input>:
+    8af4:	e92d4010 	push	{r4, lr}
+    8af8:	e1a04000 	mov	r4, r0
+    8afc:	e3500035 	cmp	r0, #53, 0	; 0x35
+    8b00:	8a000003 	bhi	8b14 <gpio_set_input+0x20>
+    8b04:	e3a01000 	mov	r1, #0, 0
+    8b08:	e1a00004 	mov	r0, r4
+    8b0c:	ebffffc7 	bl	8a30 <gpio_set_function>
+    8b10:	e8bd8010 	pop	{r4, pc}
+    8b14:	e1a01000 	mov	r1, r0
+    8b18:	e59f0004 	ldr	r0, [pc, #4]	; 8b24 <gpio_set_input+0x30>
+    8b1c:	eb000001 	bl	8b28 <gpio_panic>
+    8b20:	eafffff7 	b	8b04 <gpio_set_input+0x10>
+    8b24:	00008d14 	.word	0x00008d14
 
-00008b58 <gpio_panic>:
-    8b58:	e92d000f 	push	{r0, r1, r2, r3}
-    8b5c:	e92d4010 	push	{r4, lr}
-    8b60:	e3a03005 	mov	r3, #5, 0
-    8b64:	e59f200c 	ldr	r2, [pc, #12]	; 8b78 <gpio_panic+0x20>
-    8b68:	e59f100c 	ldr	r1, [pc, #12]	; 8b7c <gpio_panic+0x24>
-    8b6c:	e59f000c 	ldr	r0, [pc, #12]	; 8b80 <gpio_panic+0x28>
-    8b70:	ebfffd66 	bl	8110 <printk>
-    8b74:	ebfffe81 	bl	8580 <clean_reboot>
-    8b78:	00008dc0 	.word	0x00008dc0
-    8b7c:	00008d80 	.word	0x00008d80
-    8b80:	00008d9c 	.word	0x00008d9c
+00008b28 <gpio_panic>:
+    8b28:	e92d000f 	push	{r0, r1, r2, r3}
+    8b2c:	e92d4010 	push	{r4, lr}
+    8b30:	e3a03005 	mov	r3, #5, 0
+    8b34:	e59f200c 	ldr	r2, [pc, #12]	; 8b48 <gpio_panic+0x20>
+    8b38:	e59f100c 	ldr	r1, [pc, #12]	; 8b4c <gpio_panic+0x24>
+    8b3c:	e59f000c 	ldr	r0, [pc, #12]	; 8b50 <gpio_panic+0x28>
+    8b40:	ebfffd72 	bl	8110 <printk>
+    8b44:	ebfffe8d 	bl	8580 <clean_reboot>
+    8b48:	00008d78 	.word	0x00008d78
+    8b4c:	00008d38 	.word	0x00008d38
+    8b50:	00008d54 	.word	0x00008d54
 
-00008b84 <dev_barrier>:
-    8b84:	ea000002 	b	8b94 <dsb>
-
-00008b88 <dmb>:
-    8b88:	e3a00000 	mov	r0, #0, 0
-    8b8c:	ee070fba 	mcr	15, 0, r0, cr7, cr10, {5}
-    8b90:	e12fff1e 	bx	lr
-
-00008b94 <dsb>:
-    8b94:	ee070f9a 	mcr	15, 0, r0, cr7, cr10, {4}
-    8b98:	e12fff1e 	bx	lr
-
-00008b9c <rpi_wait>:
-    8b9c:	e12fff1e 	bx	lr
+00008b54 <__code_end__>:
+    8b54:	00000000 	.word	0x00000000
