@@ -11,21 +11,19 @@
 // handle a store to address 0 (null)
 #include "rpi.h"
 #include "vector-base.h"
-#include "armv6-debug-impl.h"
+#include "watchpoint.h"
 #include "full-except.h"
 
-static int load_fault_n, store_fault_n;
+static volatile int load_fault_n, store_fault_n;
+
+// the fault address and pc we expect.
+static uint32_t expect_addr, expect_pc, expect_load_p;
 
 // change to passing in the saved registers.
 
 static void watchpt_fault(regs_t *r) {
-    if(was_brkpt_fault())
+    if(!watchpt_fault_p())
         panic("should only get debug faults!\n");
-
-    if(!was_watchpt_fault())
-        panic("should only get watchpoint faults!\n");
-
-    assert(cp14_wcr0_is_enabled());
 
     // we get the fault *after* the read or write occurs and
     // the pc value is the next instruction that would run.
@@ -37,31 +35,35 @@ static void watchpt_fault(regs_t *r) {
     // address of the next instruction.
     uint32_t fault_pc = watchpt_fault_pc();
 
-    trace("faulting instruction at pc=%x, next instruction pc=%x\n",
-        fault_pc, pc);
+    trace("\t1. fault pc=%x, resume pc=%x\n", fault_pc, pc);
 
-    // currently we just expect it to be +4
-    uint32_t expect_pc = pc-4;
+    // fault pc should be what we expected.
     if(fault_pc != expect_pc)
-        panic("exception fault pc=%p != watchpt_fault_pc() pc=%p\n", 
+        panic("expected fault at pc=%p, have fault_pc = %p\n", 
             expect_pc, fault_pc);
 
-    // we are only using GET32/PUT32 to load/store.
-    if(datafault_from_ld()) {
-        trace("load fault at pc=%x\n", pc);
-        assert(fault_pc == (uint32_t)GET32);
+    // check that its load/store as expected
+    if(watchpt_load_fault_p()) {
+        assert(expect_load_p == 1);
+        trace("\t2. load fault at pc=%x\n", fault_pc);
         load_fault_n++;
     } else {
-        trace("store fault at pc=%x\n", pc);
-        assert(fault_pc == (uint32_t)PUT32);
+        assert(expect_load_p == 0);
+        trace("\t2. store fault at pc=%x\n", fault_pc);
         store_fault_n++;
     }
 
-    // disable the watchpoint.
-    cp14_wcr0_disable();
-    assert(!cp14_wcr0_is_enabled());
+    // check that the address matches.
+    uint32_t addr = watchpt_fault_addr();
+    trace("\t3. faulting addr = %p\n", addr);
+    if(addr != expect_addr)
+        panic("expected fault on addr=%p, have %p\n", expect_addr, addr);
 
-    // switch to where we should go.
+    // disable the watchpoint.
+    watchpt_off(addr);
+    trace("\t4. disabled %p\n", addr);
+
+    // resume.
     switchto(r);
 }
 
@@ -75,42 +77,41 @@ void notmain(void) {
     full_except_install(0);
     full_except_set_data_abort(watchpt_fault);
 
-    todo("enable the debug coprocessor.");
-    cp14_enable();
-
-    /* 
-     * see: 
-     *   - 13-47: how to set a simple watchpoint.
-     *   - 13-17 for how to set bits in the <wcr0>
-     */
-
-
-
-    /**************************************************************
-     * 1. store test with PUT32.
-     */
+    //**************************************************************
+    // 1. Test that we can catch stores.  To make sure we have
+    //    a known fault pc and addr we use PUT32 to store a 
+    //    known value <val> to null.
+    // 
+    //    So, we expect to get a fault on the first instruction
+    //    of PUT32.   From your .list:
+    //
+    // 00008024 <PUT32>:
+    //  8024:   e5801000    str r1, [r0]
+    //  8028:   e12fff1e    bx  lr
+    // so fault pc should be 0x8024, fault addr should be 0x0.
+    trace("\n****************<PUT32 test>*****************************\n");
+    expect_pc = (uint32_t)PUT32;
+    expect_addr = null;
+    expect_load_p = 0;
 
     // set watchpoint.
-    assert(!cp14_wcr0_is_enabled());
-    uint32_t b = 0;
-    if(!b)
-        panic("set b to the right bits for wcr0\n");
+    trace("setting watchpoint for addr %p\n", null);
+    watchpt_on(null);
 
-    cp14_wcr0_set(b);
-    cp14_wvr0_set(null);
-    assert(cp14_wcr0_is_enabled());
-
-    trace("set watchpoint for addr %p\n", null);
-
-    trace("should see a store fault!\n");
     uint32_t val = 0xfaf0faf0;
+    trace("about to PUT32(%p,%x): should see a fault!\n",
+                null, val);
     PUT32(null,val);
+    trace("afer PUT32: store_fault=%d!\n", store_fault_n);
+    if(store_fault_n != 1)
+        panic("should see exactly one store fault: have%d\n", 
+        store_fault_n);
 
-    if(!store_fault_n)
-        panic("did not see a store fault\n");
-    assert(!cp14_wcr0_is_enabled());
-
-   // note, this should not fault.
+    // note: fault handler disabled watchpoint so this should 
+    // not fault.
+    // 
+    // a bigger note: watchpoints only fault after the load/store
+    // happens.
     uint32_t x = GET32(null);
     if(x == val)
         trace("SUCCESS: correctly got a fault on addr=%x, val=%x\n", 
@@ -119,16 +120,29 @@ void notmain(void) {
         panic("returned %x, expected %x\n", x, val);
 
     /**************************************************************
-     * 1. load test with GET32.
+     * 2. Test that we can catch loads.  To make sure we have
+    //    a known fault pc and addr we use GET32 to load from <null> 
+    //    Should get the same value <val> stored above.
+    // 
+    //    So, we expect to get a fault on the first instruction
+    //    of GET32.   From your .list:
+    //
+    // 0000802c <GET32>:
+    //      802c:   e5900000    ldr r0, [r0]
+    //      8030:   e12fff1e    bx  lr
+    //
+    // so fault pc should be 0x802c, fault addr should be 0x0.
      */
+    trace("\n****************<GET32 test>*****************************\n");
+    expect_pc = (uint32_t)GET32;
+    expect_addr = null;
+    expect_load_p = 1;
 
     // set up the fault again.
     trace("setting watchpoint for addr %p\n", null);
-    cp14_wcr0_set(b);
-    cp14_wvr0_set(null);
-    assert(cp14_wcr0_is_enabled());
+    watchpt_on(null);
 
-    trace("should see a load fault!\n");
+    trace("should see a load fault at pc=%x!\n", expect_pc);
     x = GET32(null);
     if(!load_fault_n)
         panic("did not see a load fault\n");

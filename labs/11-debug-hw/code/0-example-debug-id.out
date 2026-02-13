@@ -1,5 +1,6 @@
-TRACE:notmain:checking debug_id and inline function give same output
-TRACE:notmain:r=0x15121007
-TRACE:notmain:have 2 watchpoints
-TRACE:notmain:have 6 breakpoints
+TRACE:notmain:total watchpoints = 2
+TRACE:notmain:total breakpoints = 6
+TRACE:notmain:version = 0x2
+TRACE:notmain:variant=: mine is 0x0 --- yours might differ
+TRACE:notmain:rev=    : mine is 0x7 --- yours might differ
 TRACE:notmain:SUCCESS: read debug register correctly.

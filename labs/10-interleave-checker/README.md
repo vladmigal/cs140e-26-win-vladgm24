@@ -1,3 +1,41 @@
+## Clarifications
+
+  - For interleave tests that have errors: `make check` may not pass
+    because you might legitimately have a different number of errors
+    than we do.  While checking at the machine code level makes the
+    tool powerful, it also means you may not match our tests if the
+    machine code instructions your compiler emitted for a test differs
+    from ours.  This is a common problem for machine-code checking.
+    It's why the initial examples in `0-crash-course` were written in
+    assembly (compiler won't mess with) and put in `single-step-start.S`
+    (linked at the start of the program at the same address for everyone).
+
+    Currently our stance is that you'll have to look at the tests to see
+    if they make sense (the pro argument for this is that it helps your
+    reason about what is going on).
+
+  - On the above note: Test 1 is not passing for a bunch of people.
+    You can skip it.
+
+  - Note: you'll have to cast-away the volatile when calling B
+    from your single-step handler.  Something like:
+
+            // call B
+            if(!c->B((void*)c)) {
+                ...
+
+    This is ugly (sorry) but is safe for what we are doing today.
+
+  - Use the tests in `code/tests` (not `code/tests-2.0`) unless you
+    do extensions.  The `code-tests-2.0` require `yield()`.
+
+  - If you add threads (extension): make sure you use `switchto`
+    rather than `cswitch` in the exception handler. If you recall
+    from past labs we've gone with the convension of having all
+    exception handlers use the same stack.   Instead you should
+    save the registers passed into the handler, and use a switchto
+    to go from one to the other.
+
 ## Lab: using single stepping to check interleaving.
 
 The ARM chip we use, like many machines, has a way to set *breakpoints*,
@@ -78,22 +116,34 @@ Checkoff:
 -----------------------------------------------------------------------
 ## 1. Single-step Background + Code
 
-The first part is a crash course, where you can view the code as
-an interactive text book that shows how to use single stepping.  
-You will build it next lab, you will use it this lab for the
-interleave checker.
+The first part is a crash course, where you can view the code as an
+interactive text book that shows how to use single stepping.  You will
+build the single-step library next lab; you will use it this lab.
 
 Go through the two programs in `0-crash-course`:
   - Start with `0-nop1-example.c` and see how it works, 
     then `1-many-fn-exmaple.c`
+  - They are a couple hundred lines of code, but it's mostly 
+    comments.  You should add prints, change things, corrupt
+    registers to see that the code actually uses them --- anything
+    that makes it less passive.
+  - In order to make your results easily comparable to other
+    people the initial routines are written assembly (so the compiler
+    won't mess with them), and put in `single-step-start.S` so they will
+    be at the same address for everyone (`single-step-start.o` is linked
+    at the start of the program at the same address for everyone).
+  - With that said: there is no limitation in the code --- you can
+    single-step any code you can user-level, whether it was written in C,
+    rust, zig, or JIT'ed at runtime.
 
-### Part 0: print the registers that change
+#### Part 0: print the registers that change
 
   1. Make a copy of copy of `1-many-fn-exmaple.c` and split it into
      a library that does single step execution and a set of test programs.
   2. Print the registers that have changed since the last single step
-     exception, and compute a running hash of *all* 17 registers using 
-     `libpi/libc:fast-hash32.h:fast_hash32`.
+     exception, and compute a running hash of *all* 17 registers and the
+     previous hash using `libpi/libc:fast-hash32.h:fast_hash32_inc`. 
+     (Or whatever hash you want.)
   3.  Make sure you get the same hash as your partner.
 
 The programs are small so you can debug easily.
@@ -101,7 +151,7 @@ The programs are small so you can debug easily.
 This is a baby form of single-step equivalance, which will save us 
 numerous times during the quarter.
 
-### part 1:  write a simple instruction profiler
+#### part 1:  write a simple instruction profiler
 
 Similar to your gprof (lab 4):
   0. Make a copy of 1-many-fn-examples.c.
@@ -114,16 +164,16 @@ Similar to your gprof (lab 4):
      show they make sense.  For example: loop instructions should
      increment the size of the loop bound.
 
-### part 2: find a simple memory corruption bug.
+#### part 2: find a simple memory corruption bug.
 
 Variation:
   1. Make a copy of the code.
   2. Write a routine that writes to an illegal address.
   3. In the single step handler look for when that address changes:
-     flag the pc.
+     panic with the pc.
 
-This is a dumb checker used to illustrate a point and get you
-thinking about single-stepping, so feel free to do wild extensions.
+This is a dumb checker used to illustrate a point and get you thinking
+about single-stepping, so feel free to do wild extensions.
 
 Once you have a good grasp, do the interleave checker below.  It's easy to
 do it Daniel mode by just writing your own implementation of the interface
@@ -131,6 +181,16 @@ do it Daniel mode by just writing your own implementation of the interface
 
 -----------------------------------------------------------------------
 #### Interleave Checking Interface
+
+***NOTE***:
+  - The examples in `0-crash-course` were written seperately from
+    the interleave code --- on the positive side, you'll understand
+    better since you'll see the same thing in slightly different form.
+    The bad thing is the same.   As a result, this part is a great
+    candidate for doing Daniel mode --- taking the checking interface
+    and writing your own implementation based on the `0-crash-course`
+    examples and from glancing at the interleave example.  You'll learn
+    alot, and it might actually save time.
 
 The client interface is `checker_t:checker-interlace.h`.  The client gives us
 a `checker_t` structure with four routines:
@@ -250,13 +310,6 @@ What `single_step_handler_full` does:
 -----------------------------------------------------------------------
 ### Part 0: turn off single-step when `A()` calls `A_terminated()`
 
-NOTE:
- - ***IF YOU SEE THIS: DO A GIT PULL***
- - ***IF YOU SEE THIS: DO A GIT PULL***
- - ***IF YOU SEE THIS: DO A GIT PULL***
- - ***IF YOU SEE THIS: DO A GIT PULL***
- - ***IF YOU SEE THIS: DO A GIT PULL***
-
 If you compile and run the code you'll notice the single-step handler
 prints a ton of instructions even though `A()` is tiny.  The reason for
 this is that when A() exits, it jumps to `A_terminated()`:
@@ -272,18 +325,20 @@ to compare the `pc` value against `A_terminated()` and if equal, turn
 single stepping off.  After doing so, the test output should do down
 dramatically.
 
-Easiest approach: 
-  - change the Makefile to only run `tests/0-epsilon-test.c`.
-
 -----------------------------------------------------------------------
 ### Part 1: do a single switch from A() to B()
 
-NOTE:
- - ***IF YOU SEE THIS: DO A GIT PULL***
- - ***IF YOU SEE THIS: DO A GIT PULL***
- - ***IF YOU SEE THIS: DO A GIT PULL***
- - ***IF YOU SEE THIS: DO A GIT PULL***
- - ***IF YOU SEE THIS: DO A GIT PULL***
+For this, in your single-step handler:
+If the number of instructions run is:
+  1. Less than the target number (`switch_on_inst_n`), then just
+     continue single-stepping the original thread.
+  2. Equal to the target number, then call `B`.  If it returns 0
+     (fails), then you need to retry on the next instruction, 
+     otherwise you're done so disable single stepping and jump
+     back to the trapping instruction.
+  3. More than: this will happen only if `B()` has returned 
+     0 (failed to make progress) and you have retried `A()`
+     past the initial target in `switch_on_inst_n`.
 
 For this make sure your code handles all tests tests besides test 4.
 Test 3 and 5 are reasonable; the others are trivial.  
@@ -294,14 +349,6 @@ to the tests as well.
 
 -----------------------------------------------------------------------
 ### Part 2:  make a `sys_trylock()` for test 4.
-
-NOTE:
- - ***IF YOU SEE THIS: DO A GIT PULL***
- - ***IF YOU SEE THIS: DO A GIT PULL***
- - ***IF YOU SEE THIS: DO A GIT PULL***
- - ***IF YOU SEE THIS: DO A GIT PULL***
- - ***IF YOU SEE THIS: DO A GIT PULL***
-
 
 For this you'll add a system call that implements the try-lock needed for
 test `4-trylock-ok-test.c`.    This is an example of a common pattern
@@ -332,17 +379,17 @@ is problem is to just check which mode we are at, something like:
     }
 ```
 
-This might be a good idea to just get things working.  However, all
-extensions need a more general approach of multiple threads.  So you
-should run `B()` as a second thread after the above works (or just skip
-to using second thread immediately).
+This is a reasonable idea to just get things working.  
+
+With that said, all extensions need a more general approach of multiple
+threads.  So you should run `B()` as a second thread after the above works
+(or just skip to using second thread immediately).
 
 You can run B() as a seperate thread by:
  1. Adapt the the `run_A` code to create a second thread.  Note: b/c
     of armv6 restrictions make sure you are allocating the stack to be
     8-byte aligned.  You'll need to change the code so on exit it does
     the right thing for both the A and the B thread.
-
  2. Have a thread queue that you put the threads on and dequeue (as usual).
  3. Adapt your single step handler to use a `switchto` to the next thread
     rather than calling B() directly.
@@ -353,13 +400,13 @@ You can run B() as a seperate thread by:
 This test is pretty dumb, so you probably should write another one.
 
 -----------------------------------------------------------------------
-### Part 3:  make a `sys_yield()`.
+### [Extension] Part 3:  make a `sys_yield()`.
 
-For simplicity, our base checking system assumed it could call B() in
-the exception handler and it would run to completion: i.e., it couldn't
-yield back to `A()`  if the shared state was not ready (e.g., in the
-case of a shared queue, if `B()` wanted to do a pop
-and `A()` hadn't done a push yet).
+For simplicity, our base checking system assumed it could call B()
+in the exception handler and it would run to completion: i.e., it
+couldn't yield back to `A()`  if the shared state was not ready (e.g.,
+in the case of a shared queue, if `B()` wanted to do a pop and `A()`
+hadn't done a push yet).
 
 Two lame consequences:
  1. Our base checker interface is a bit hacked in that it has
@@ -380,7 +427,7 @@ So, fix this:
      than have B() return an error.
 
 -----------------------------------------------------------------------
-### Part 4: add some interesting tests.
+### [Extension] Part 3: add some interesting tests.
 
 Easy mode: get some "lock-free" code from GPT or Claude and check it.
 Should be able to find some bugs.
@@ -390,6 +437,20 @@ about single-step is that we work just as well on machine code. (Though
 it's harder to debug!).
 
 Other possible: 
+ - Rewrite circular to use compiler memory barriers and look for bugs.
+ - Extend the checker to look for bugs in interrupt handlers.
+
+-----------------------------------------------------------------------
+### Part 4: add some interesting tests.
+
+Easy mode: get some "lock-free" code from GPT or Claude and check it.
+Should be able to find some bugs.
+
+More interesting: check gcc's synchonization library code.  The cool thing
+about single-step is that we work just as well on machine code. (Though
+it's harder to debug!).
+
+Other possible:
  - Rewrite circular to use compiler memory barriers and look for bugs.
  - Extend the checker to look for bugs in interrupt handlers.
 
