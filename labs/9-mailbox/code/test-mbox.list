@@ -412,7 +412,7 @@ Disassembly of section .text:
     8608:	e58d1008 	str	r1, [sp, #8]
     860c:	e58d3004 	str	r3, [sp, #4]
     8610:	e58dc000 	str	ip, [sp]
-    8614:	e3a03074 	mov	r3, #116, 0	; 0x74
+    8614:	e3a0306f 	mov	r3, #111, 0	; 0x6f
     8618:	e59f2074 	ldr	r2, [pc, #116]	; 8694 <run_sha_correctness_check+0x454>
     861c:	e59f1074 	ldr	r1, [pc, #116]	; 8698 <run_sha_correctness_check+0x458>
     8620:	e59f0074 	ldr	r0, [pc, #116]	; 869c <run_sha_correctness_check+0x45c>

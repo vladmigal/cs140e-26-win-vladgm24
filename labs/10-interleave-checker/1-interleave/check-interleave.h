@@ -111,8 +111,35 @@ int check(checker_t *c);
 // this trampoline is in <syscall-invoke-asm.S>
 int syscall_invoke_asm(int sysno, ...);
 
-// you will implement this.
-#define sys_lock_try(addr)     syscall_invoke_asm(SYS_TRYLOCK, addr)
+static inline int try_lock(volatile int *l) {
+    // this works for single core device 
+    disable_interrupts();
+
+    int acquired_lock = 0; 
+
+    if (*l == 0) {
+        *l = 1;
+        acquired_lock = 1;
+    }
+    // restore interrupts before returning.
+    enable_interrupts();
+    return acquired_lock;
+}
+
+static inline int sys_lock_try(volatile int *l) {
+        // in rpi-inline-asm.h
+        uint32_t cpsr = cpsr_get();
+        
+        // libpi/include/cpsr-util.h
+        if(mode_get(cpsr) == USER_MODE) {
+            return syscall_invoke_asm(SYS_TRYLOCK, l);
+        } else {
+            // todo("just call the trylock directly\n");
+            return try_lock(l);
+        }
+}
+// #define sys_lock_try(addr)    
+//  syscall_invoke_asm(SYS_TRYLOCK, addr)
 
 // a do-nothing syscall to test things.
 #define sys_test(x)          syscall_invoke_asm(SYS_TEST, x)

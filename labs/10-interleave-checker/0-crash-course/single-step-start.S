@@ -104,6 +104,17 @@ exit_tramp_pc:
 
 .global exit_tramp_pc
 
+@ loop_count: loops r0 (first param) times (r0 = loop bound, passed as arg).
+@  Loop body (sub/cmp/bne) runs r0 times; demonstrates profiler:
+@  loop instructions should have count = loop bound.
+MK_FN(loop_count)
+loop_count_top:
+    sub r0, r0, #1
+    cmp r0, #0
+    bne loop_count_top
+    bx lr
+    b not_reached
+
 MK_FN(nop_10)
     nop @ 1
     nop @ 2
@@ -143,6 +154,15 @@ MK_FN(mov_ident)
     @ wait: why did we do this?  this is stack.
     @ shouldn't matter?
     @ mov r13, #13
+    bx lr
+    b not_reached
+
+@ write_illegal: writes to address in r0 (first arg).  Used to test
+@ memory corruption detector - pass an "illegal" address to watch.
+@  str r1, [r0]  @ store value (r1) to address (r0)
+MK_FN(write_illegal)
+    mov r1, #0xba
+    str r1, [r0]
     bx lr
     b not_reached
 
