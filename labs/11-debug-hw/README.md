@@ -1,3 +1,26 @@
+## Eratta and Clarifications
+
+Eratta:
+  - Ignore `0-bit-ops`.
+  - When setting "watchpoint value register" (WVR): the datasheet states
+    to set it to 0, set everything up and then set it to your address.
+    I don't think the setting to 0 matters for us --- but definitely
+    make sure you set it to your address.
+
+Clarification:
+  - If this code is failing in `2-match-test.c`:
+
+            brkpt_match_stop();
+            if(brkpt_match_get())
+                panic("match should be disabled\n");
+
+    It's checking that once you once you disable a breakpoint using
+    `brkpt_match_stop()`,  then `brkpt_match_get()` should return 0.
+    A common mistake is to just return the content the breakpoint value
+    register even if the breakpoint control register was clear ---
+    that will cause this test to fail.
+
+
 ## Using debug hardware to catch mistakes
 
 <p align="center">
@@ -55,6 +78,30 @@ very useful in the future.
    - Last lab uses your code.
    - You code isn't ugly and has comments where you got the instructions from.
    - There's a bunch of fun extensions.
+   - If you want to do Daniel mode, it's pretty simple: just
+     implement the interfaces in `breakpoint.h` and `watchpoint.h`.
+     They are pretty simple, with no internal state besides the
+     hardware.
+
+### The best extension: match-breakpoint replay.
+
+One of the most interesting extensions (favorite from last year):
+  1. Run your code in single-step (breakpoint mismatch) mode, recording
+     the trace of all registers in a buffer.
+  2. Then replay the same code using breakpoint matching, checking that
+     the results are identical to those in your trace buffer.
+     This is a very harsh test that is near-verification that your
+     matching code works (along with all our context switching).
+  3. Then, exploit the fact that matching works at privileged-level
+     and replay again at supervisor level, checking that the code behaves
+     identically to the user-mode (other than the mode bits will be
+     different).  This is a great way to detect non-virtualizable 
+     instructions that silently behave differently at user vs 
+     privileged mode.
+
+This is super fun, not much code, and has some nice puzzles.  You'll
+probably go your entire career never meeting anyone else who has done
+this hack (though, perhaps, for good reason :).
 
 ----------------------------------------------------------------------
 ### Background
@@ -217,7 +264,7 @@ To initialize co-processor 14:
 
 To set a watchpoint you can follow the recipe on 13-47.
   1. Enable monitor debugging using the `DSCR` (13-7): bits 14 and 15.
-  2. Set the "watchpoint value register" (WVR) on 13-20 to 0.
+  2. Set the "watchpoint value register" (WVR) on 13-20 to your address.
   3. Set the "watchpoint control register" (WCR) on 13-21.
   4. After finishing your modifications of cp14, make sure you do a
      `prefetch_flush` (see below) to make sure the processor refetches
@@ -299,6 +346,8 @@ Easiest approach:
 -----------------------------------------------------------------------------
 ### Extension: port your watchpoint code to a simple interface
 
+***NOTE: if you want to do this, let us know and we'll push the code.***
+
 So far we've done very low level hacking to get things working --- this is
 great for a time-limited situation, since there aren't much moving pieces.
 It's not so great if you want to use the stuff later.
@@ -322,6 +371,8 @@ Two tests:
 
 -----------------------------------------------------------------------------
 ### Extension: port your breakpoint code to a simple single-step
+
+***NOTE: if you want to do this, let us know and we'll push the code.***
 
 Interface is in `mini-step.h`.  Your code should go in `mini-step.c`.
 You call it with a routine and it will run it in single-step mode.
