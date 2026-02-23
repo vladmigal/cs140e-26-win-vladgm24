@@ -1,3 +1,44 @@
+## Errata and clarification.
+
+How to write the save/restore assembly:
+ 1. The hard (probably wrong) way is to write all the assembly all
+    at once.  Difficult to get right.
+ 2. The easy way: the tests are such that you can save a few registers
+    print them and panic in the exception handler.  See if they
+    are right, and if so, start adding. 
+ 3. If you don't do this, it's very easy to make a mistake in one,
+    return, and then jump into hyperspace.
+
+Common mistake: not setting the exception stack pointer.
+  - Recall: for simplicity we always set the exception `sp` as the first
+    instruction in the exception handler.  (`4-interrupt` is a good
+    example, but pretty much any of our exception handling `.S` files
+    will do so.)
+  - If you don't do this, the `sp` will often be the reset value of
+    0.  And then grow down into high memory --- unclear what happens since
+    we only have 512MB of memory and this will be near the 4GB range.
+    Might be GPU garbage, not sure.
+
+Clarifications:
+  1. Because so many people are still working on the previous
+     interleave labs we are defering the thread interleaving discussed
+     in this lab til next week.  The discussion is still in today's
+     lab intro, but just treat it as foreshadowing rather than a TODO.
+  2. `0-rfe-example/` wasn't pushed --- do a pull!
+  3. Several of the programs in `1-code` have this routine:
+
+            static inline void
+            mode_get_lr_sp(uint32_t mode, uint32_t *sp, uint32_t *lr) {
+                if(mode == USER_MODE)
+                    mode_get_lr_sp(SYS_MODE, sp, lr);
+                else
+                    mode_get_lr_sp(mode, sp, lr);
+            }
+
+     They should instead be calling `mode_get_lr_sp_asm` since otherwise
+     will do infinite recursion.  Fortunately, the tests don't actually
+     call it, but it is confusing.
+
 ## Preemptive threads, checked with single step equivalence 
 
 <p align="center">
@@ -8,11 +49,13 @@ By the end of this lab you'll have:
  1. Deeply-audited, preemptive context switching that can save and
     restore all 17 ARM registers and switch between privileged modes.
  2. A preemptive threads built using it.
+
 And, in a plot twist no one has ever said about such code: It won't
 actually be that hard.  In fact, when you're done with lab we'll be
 surprised if your code has a bug in it.  (Surprised enough that you
 should please come tell me about it!)  This happy state will come from
 two simple yet powerful tricks using debug hardware:
+
   1. You'll verify your full context switching restore code works  ---
      easily -- by using debugging mismatch/match faults to catch execution
      at the *exact* point after your context restore completes and jumps
@@ -87,7 +130,7 @@ in that threads ran until they yielded the processor (e.g., by calling
 positives:
   1. It is relatively simple to build: just save and restore the 
      callee-saved registers.  
-  2. It is relatively simple to use. By default, non-preemptive thread
+  2. It is relatively simple to use. By default, a non-preemptive thread
      is a non-interruptible, "critical section" that is only ever broken
      up by voluntary yields.  A nice point from Atul Adya et al: by
      default everything in a non-preemptive system is a critical section.
@@ -143,6 +186,7 @@ complications:
   2. When an exception occurs we will be at a different
      mode than the code that got interrupted, making it easy-mistake
      awkward to access the shadow registers of another mode.
+
 Thus, you'll have to write code to read and write the registers at one
 level from another --- for the most part, the unprivileged user stack
 pointer (sp) and return register (lr) from a privileged interrupt context.
@@ -166,7 +210,7 @@ Code to write:
  1. The file `1-banked/banked-set-get-asm.S` contains all the 
     code to write. 
  2. Before modifying anything: `make check` should pass.
- 3. Swap out the staff `staff-banked-set-get-asm.o` in the 
+ 3. Goal: Swap out the staff `staff-banked-set-get-asm.o` in the 
     Makefile, implement the code in `banked-set-get-asm.S`, 
     and make sure `make check` still passes.
 
@@ -417,28 +461,21 @@ Not much code, but you now have very aggressive checking: both match
 and mismatch, your exception trampoline, and your switching.
 
 ---------------------------------------------------------------
-## 5.  Switching between privileged modes `switchto_priv_asm`.
-
-NOTE:
-  - ***IF YOU SEE THIS DO A PULL****
-  - ***IF YOU SEE THIS DO A PULL****
-  - ***IF YOU SEE THIS DO A PULL****
-  - ***IF YOU SEE THIS DO A PULL****
-  - ***IF YOU SEE THIS DO A PULL****
-  - ***IF YOU SEE THIS DO A PULL****
-
+## 5.  Switching between privileged modes: `switchto_priv_asm`.
 
 ***Code to write***:
   1. `switchto-asm.S:switchto_priv_asm`.
-  2. Implement `priv_get_lr_sp_asm` (similar to `user_get_lr_sp_asm`
-     from Part 1): get the lr and sp for a given mode.
-  3. Test: `5-match-priv-test.c`
-  4. Test: `5-multi-priv-test.c`
+  2. `switchto-asm.S:priv_get_lr_sp_asm`: for this just pull your
+      `mode_get_lr_sp_asm` (from Part 1, used to get the lr and sp from
+      a privileged mode) and rename it to `priv_get_lr_sp_asm` (sorry,
+      annoying I know).
+  3. Test to pass: `5-match-priv-test.c`
+  4. Test to pass: `5-multi-priv-test.c`
 
-In this part you'll write code to save and restore registers when you're
-coming from and going to privileged (not user mode).
+In this part you'll write code to save and restore registers when 
+you're coming from and going to privileged (not user mode).
  1. The challenge here is that the caret operator `^` *only* loads
-    or stores to user mode registers, not to any other (privileged)
+    from or stores to user-mode registers, not to any other (privileged)
     mode, so won't help us here.  So, since you don't have caret,
     what do you do?   The good thing is that `0-user-sp-lr-asm.S`
     has most of the pieces already so you can just use those.
@@ -450,9 +487,8 @@ coming from and going to privileged (not user mode).
 What to write:
  - `switchto_priv_asm` that will switch-to a privilege mode rather
    than user mode (as `switchto_user_asm` does).
- - Implement `priv_get_lr_sp_asm` similar to `user_get_lr_sp`
-   from part 1) over so that we can patch registers after a fault from
-   privileged mode.
+ - Pull `mode_get_lr_sp_asm` (from part 1) over so that we can patch
+   registers after a fault from privileged mode.
 
 The easiest way to write:
   1. It should work should work for any privileged mode, not just
@@ -471,22 +507,19 @@ NOTE:
             msr   cpsr_cxsf, <reg>
 ```
 
-     This is easy because you already wrote a routine that will
-     get these two registers from an arbitrary privileged mode:
-
-
 Gross ARMv6 hack for handling traps from privileged code:
  1. Our trampolines currently assume we came from user mode.
- 2. We could write the assembly to check the spsr and load
-    sp and lr from the right mode depending on where we came from.
+ 2. We could write the assembly to check the `spsr` and load
+    `sp` and `lr` from the right mode based on where we came from.
     This would likely add some bugs.
  3. So instead we do the following gross hack: in any exception
-    handler that would come from privleged mode, we'll check the spsr
-    and patch the registers afterwards.
- 4. You'll write:
+    handler that would come from privleged mode, we'll check the 
+    `spsr` and patch the `sp` and `lr` registers afterwards.
+ 4. Pull your `mode_get_lr_sp_asm` code from Part 1, put it in 
+    into `switchto-asm.S` and rename it:
 
         // switchto-asm.S
         void priv_get_lr_sp_asm(uint32_t mode, uint32_t *sp, uint32_t *lr)
 
-    Based on `user_get_lr_sp_asm` it over into `switchto-asm.S`.
-    The test will call it.
+    The test routine `fixup_regs` will call it to fixup the 
+    registers in the `prefetch_abort_handler`.
