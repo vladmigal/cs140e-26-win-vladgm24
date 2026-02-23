@@ -1,0 +1,14 @@
+DEBUG:done with options: dev name=</dev/cu.usbserial-1120>, pi-prog=<./tests/6-broken-ctr-test.bin>, trace=0
+opened tty port </dev/cu.usbserial-1120>.
+DEBUG:my-install: tty-usb=</dev/cu.usbserial-1120> program=<./tests/6-broken-ctr-test.bin>: about to boot
+TRACE:simple_boot: sending 14976 bytes, crc32=a21d8548
+BOOT:waiting for a start
+DEBUG:PRINT_STRING:pi sent print: <Vlad: success: Received the program!>
+BOOT:bootloader: Done.
+ENABLE
+ERROR: check failed when switched on address  instructions
+ERROR: check failed when switched on address  instructions
+SUCCESS:check failed as expected, ntrials=24, nerrors=2
+DONE!!!
+
+bootloader: pi exited.  cleaning up

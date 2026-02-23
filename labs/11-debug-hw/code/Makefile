@@ -12,8 +12,8 @@ PROGS += 0-example-debug-id.c
 OUR_START = single-step-start.S
 
 # you should delete these when done.
-STAFF_OBJS += staff-watchpoint.o
-STAFF_OBJS += staff-breakpoint.o
+# STAFF_OBJS += staff-watchpoint.o
+# STAFF_OBJS += staff-breakpoint.o
 
 COMMON_SRC += breakpoint.c
 COMMON_SRC += watchpoint.c
@@ -30,7 +30,7 @@ STAFF_OBJS += $(L)/staff-objs/staff-full-except.o
 # define this if you need to give the device for your pi
 TTYUSB = 
 # if your bootloader has issues just use pi-install.
-BOOTLOADER = pi-install
+# BOOTLOADER = pi-install
 BOOTLOADER = my-install
 
 # set to 0 if you don't want it to run
