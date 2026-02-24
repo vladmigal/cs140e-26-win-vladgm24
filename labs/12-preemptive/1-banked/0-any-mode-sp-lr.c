@@ -22,9 +22,9 @@ void mode_get_lr_sp_asm(uint32_t mode, uint32_t *sp, uint32_t *lr);
 static inline void
 mode_get_lr_sp(uint32_t mode, uint32_t *sp, uint32_t *lr) {
     if(mode == USER_MODE)
-        mode_get_lr_sp(SYS_MODE, sp, lr);
+        mode_get_lr_sp_asm(SYS_MODE, sp, lr);
     else
-        mode_get_lr_sp(mode, sp, lr);
+        mode_get_lr_sp_asm(mode, sp, lr);
 }
 
 
