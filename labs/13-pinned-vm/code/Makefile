@@ -5,6 +5,7 @@ PROGS += tests/1-test-one-addr.c
 PROGS += tests/1-test-two-addr.c
 PROGS += tests/2-test-lookup.c
 PROGS += tests/2-test-procmap.c
+PROGS += tests/3-test-basic-tutorial-copy.c
 
 
 # your code will go here.

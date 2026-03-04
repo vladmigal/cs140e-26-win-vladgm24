@@ -20,13 +20,23 @@ static void *null_pt = 0;
 void domain_access_ctrl_set(uint32_t d) {
     staff_domain_access_ctrl_set(d);
 }
-
+enum { L1_NENT = 4096, L1_BYTES = L1_NENT * 4, L1_ALIGN = 1 << 14 };
+// random PIN_PID :) 
+enum { PIN_PID = 420 };
 // fill this in based on the <1-test-basic-tutorial.c>
 // NOTE: 
 //    you'll need to allocate an invalid page table
 void pin_mmu_init(uint32_t domain_reg) {
-    staff_pin_mmu_init(domain_reg);
-    return;
+    // 1) init HW (invalidate tlb/caches, etc.)
+    staff_mmu_init();
+    // 2) allocate the invalid L1 table (all entries invalid)
+    null_pt = kmalloc_aligned(L1_BYTES, L1_ALIGN);
+    demand(null_pt, "pin_mmu_init: out of memory");
+    demand(((uint32_t)null_pt % L1_ALIGN) == 0, "pin_mmu_init: pt not aligned");
+
+    memset(null_pt, 0, L1_BYTES);
+    // 3) set domain access control register
+    staff_domain_access_ctrl_set(domain_reg);
 }
 
 // do a manual translation in tlb:
@@ -121,11 +131,10 @@ int pin_exists(uint32_t va, int verbose_p) {
 // need to set the <asid> before turning VM on and 
 // to switch processes.
 void pin_set_context(uint32_t asid) {
-    // put these back
-    // demand(asid > 0 && asid < 64, invalid asid);
-    // demand(null_pt, must setup null_pt --- look at tests);
-
-    staff_pin_set_context(asid);
+    demand(asid > 0 && asid < 64, "invalid asid");
+    demand(null_pt, "must setup null_pt --- look at tests");
+    // lab says to use staff labs
+    staff_mmu_set_ctx(PIN_PID, asid, null_pt);
 }
 
 void pin_clear(unsigned idx)  {
@@ -133,11 +142,61 @@ void pin_clear(unsigned idx)  {
 }
 
 void lockdown_print_entry(unsigned idx) {
-    panic("make sure to use <trace_nofn> not <trace>\n");
+    // panic("make sure to use <trace_nofn> not <trace>\n");
+    trace_nofn("   idx=%d\n", idx);
+    // select lockdown slot
+    cp15_tlb_lock_idx_set(idx);
+
+    uint32_t va_ent  = cp15_tlb_lock_va_get();
+    uint32_t pa_ent  = cp15_tlb_lock_pa_get();
+    uint32_t attr_ent= cp15_tlb_lock_attr_get();
+    unsigned v = bit_get(pa_ent, 0);
+
+    if(!v) {
+        trace_nofn("     [invalid entry %d]\n", idx);
+        return;
+    }
+    // --- VA entry (3-149)
+    // address is held in bits [31:12]; for today print “sector number”
+    // by shifting by 20 (1MB). This matches the staff output you posted.
+    unsigned G = bit_get(va_ent, 9);
+    unsigned asid = bits_get(va_ent, 0, 7);
+    uint32_t va = (va_ent >> 12);   // 1MB “sector”
+
+    trace_nofn("     va_ent=%x: va=%x|G=%d|ASID=%d\n",
+           va_ent, va, G, asid);
+
+    // --- PA entry (3-150)
+    uint32_t pa = (pa_ent >> 12); // 1MB “sector”
+    unsigned nsa = bit_get(pa_ent, 9);
+    unsigned nstid = bits_get(pa_ent, 8, 8);
+    unsigned size = bits_get(pa_ent, 6, 7);
+
+    // lab note: "apx" printed is actually APX:AP (3 bits total)
+    // APX is bit 5, AP is bits [2:1]
+    unsigned apx_ap = (bit_get(pa_ent, 5) << 2) | bits_get(pa_ent, 1, 2);
+
+    trace_nofn("     pa_ent=%x: pa=%x|nsa=%d|nstid=%d|size=%b|apx=%b|v=%d\n",
+           pa_ent, pa, nsa, nstid, size, apx_ap, v);
+
+    // --- ATTR entry (ARM1176: 3-151)
+    unsigned dom = bits_get(attr_ent, 7, 10);
+    unsigned xn = bit_get(attr_ent, 6);
+    unsigned tex = bits_get(attr_ent, 3, 5);
+    unsigned C = bit_get(attr_ent, 2);
+    unsigned B = bit_get(attr_ent, 1);
+
+    trace_nofn("     attr=%x: dom=%d|xn=%d|tex=%b|C=%d|B=%d\n",
+               attr_ent, dom, xn, tex, C, B);
 }
 
 void lockdown_print_entries(const char *msg) {
-    staff_lockdown_print_entries(msg);
+    // staff_lockdown_print_entries(msg);
+    trace_nofn("-----  <%s> ----- \n", msg);
+    trace_nofn("  pinned TLB lockdown entries:\n");
+    for(int i = 0; i < 8; i++)
+        lockdown_print_entry(i);
+    trace_nofn("----- ---------------------------------- \n");
 #if 0
     trace("-----  <%s> ----- \n", msg);
     trace("  pinned TLB lockdown entries:\n");

@@ -1,0 +1,47 @@
+DEBUG:done with options: dev name=</dev/cu.usbserial-1120>, pi-prog=<./tests/3-test-basic-tutorial-copy.bin>, trace=0
+opened tty port </dev/cu.usbserial-1120>.
+DEBUG:my-install: tty-usb=</dev/cu.usbserial-1120> program=<./tests/3-test-basic-tutorial-copy.bin>: about to boot
+TRACE:simple_boot: sending 21180 bytes, crc32=2512312f
+BOOT:waiting for a start
+DEBUG:PRINT_STRING:pi sent print: <Vlad: success: Received the program!>
+BOOT:bootloader: Done.
+pinned-vm.c:pin_mmu_sec:71:DEBUG:about to map 0x0->0x0
+pinned-vm.c:pin_mmu_sec:71:DEBUG:about to map 0x100000->0x100000
+pinned-vm.c:pin_mmu_sec:71:DEBUG:about to map 0x7f00000->0x7f00000
+pinned-vm.c:pin_mmu_sec:71:DEBUG:about to map 0x8f00000->0x8f00000
+pinned-vm.c:pin_mmu_sec:71:DEBUG:about to map 0x20000000->0x20000000
+pinned-vm.c:pin_mmu_sec:71:DEBUG:about to map 0x20100000->0x20100000
+pinned-vm.c:pin_mmu_sec:71:DEBUG:about to map 0x20200000->0x20200000
+TRACE:notmain:about to enable
+TRACE:notmain:MMU ON: hello from virtual memory!  cnt=0
+TRACE:notmain:MMU is off!
+TRACE:notmain:MMU ON: hello from virtual memory!  cnt=1
+TRACE:notmain:MMU is off!
+TRACE:notmain:MMU ON: hello from virtual memory!  cnt=2
+TRACE:notmain:MMU is off!
+TRACE:notmain:MMU ON: hello from virtual memory!  cnt=3
+TRACE:notmain:MMU is off!
+TRACE:notmain:MMU ON: hello from virtual memory!  cnt=4
+TRACE:notmain:MMU is off!
+TRACE:notmain:MMU ON: hello from virtual memory!  cnt=5
+TRACE:notmain:MMU is off!
+TRACE:notmain:MMU ON: hello from virtual memory!  cnt=6
+TRACE:notmain:MMU is off!
+TRACE:notmain:MMU ON: hello from virtual memory!  cnt=7
+TRACE:notmain:MMU is off!
+TRACE:notmain:MMU ON: hello from virtual memory!  cnt=8
+TRACE:notmain:MMU is off!
+TRACE:notmain:MMU ON: hello from virtual memory!  cnt=9
+TRACE:notmain:MMU is off!
+TRACE:notmain:Performing load from heap at 0x100000 (expecting domain fault)
+TRACE:data_abort_handler:DOMAIN FAULT: PC=0x802c Addr=0x100000 Reason=9
+TRACE:notmain:Test 1 (GET32 SUCCESS): Load returned value 0x0 after handler fixed domain permissions!
+TRACE:notmain:Performing store to heap at 0x100000 (expecting domain fault)
+TRACE:data_abort_handler:DOMAIN FAULT: PC=0x8024 Addr=0x100000 Reason=9
+TRACE:notmain:SUCCESS: Store completed after handler recovered permissions!
+TRACE:notmain:Performing jump to heap at 0x100000 (expecting domain fault)...
+TRACE:data_abort_handler:DOMAIN FAULT: PC=0x100000 Addr=0x100000 Reason=9
+TRACE:notmain:SUCCESS: Jump returned after handler recovered permissions!
+DONE!!!
+
+bootloader: pi exited.  cleaning up
