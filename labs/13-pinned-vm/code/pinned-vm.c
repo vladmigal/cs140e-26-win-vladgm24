@@ -41,6 +41,11 @@ int tlb_contains_va(uint32_t *result, uint32_t va) {
     assert(bits_get(va, 0,2) == 0);
     return staff_tlb_contains_va(result, va);
 }
+// read/write all tlb regs 
+cp_asm(cp15_tlb_lock_idx, p15, 5, c15, c4, 2);
+cp_asm(cp15_tlb_lock_va, p15, 5, c15, c5,2);
+cp_asm(cp15_tlb_lock_pa, p15, 5, c15, c6,2);
+cp_asm(cp15_tlb_lock_attr, p15, 5, c15, c7,2);
 
 // map <va>-><pa> at TLB index <idx> with attributes <e>
 void pin_mmu_sec(unsigned idx,  
@@ -48,25 +53,42 @@ void pin_mmu_sec(unsigned idx,
                 uint32_t pa,
                 pin_t e) {
 
-
     demand(idx < 8, lockdown index too large);
     // lower 20 bits should be 0.
     demand(bits_get(va, 0, 19) == 0, only handling 1MB sections);
     demand(bits_get(pa, 0, 19) == 0, only handling 1MB sections);
 
     debug("about to map %x->%x\n", va,pa);
-
-
-    // delete this and do add your code below.
-    staff_pin_mmu_sec(idx, va, pa, e);
-    return;
-
-    // these will hold the values you assign for the tlb entries.
+    
+    //  these will hold the values you assign for the tlb entries.
     uint32_t x, va_ent, pa_ent, attr;
-    todo("assign these variables!\n");
+    cp15_tlb_lock_idx_set(idx);
+    // VA Register (Address bits 31:12, Global bit 9)
+    va_ent = va;             // Bits 31:20 are address, 19:12 are 0
+    va_ent = bits_set(va_ent, 9, 9, e.G); 
+    // set ASID for non-global mappings page 3-150 
+    if(!e.G) va_ent = bits_set(va_ent, 0, 7, e.asid);
+    cp15_tlb_lock_va_set(va_ent);
+    // Attributes Register (Domain 10:7, TEX:C:B 5:1)
+    attr = 0;
+    attr = bits_set(attr, 7, 10, e.dom);
+    attr = bits_set(attr, 1, 5, e.mem_attr); // Assuming mem_attr is already [TEX:C:B]
+    cp15_tlb_lock_attr_set(attr);
+    // PA Register (Address 31:12, Size 7:6, APX 5, AP 2:1, Valid 0)
+    pa_ent = pa; 
+    pa_ent = bits_set(pa_ent, 6, 7, e.pagesize);    
+    // Split AP_perm if it contains APX. 
+    // AP is bits 2:1, APX is bit 5 in PA reg 
+    // If e.AP_perm is (APX << 2 | AP), then:
+    uint32_t ap  = bits_get(e.AP_perm, 0, 1);
+    uint32_t apx = bits_get(e.AP_perm, 2, 2);
+    pa_ent = bits_set(pa_ent, 1, 2, ap);
+    pa_ent = bits_set(pa_ent, 5, 5, apx);
+    pa_ent = bits_set(pa_ent, 0, 0, 1);         // SET VALID BIT  
+    cp15_tlb_lock_pa_set(pa_ent);
 
-    // put your code here.
-    unimplemented();
+    dev_barrier();    
+    prefetch_flush(); 
 
 #if 0
     if((x = lockdown_va_get()) != va_ent)
