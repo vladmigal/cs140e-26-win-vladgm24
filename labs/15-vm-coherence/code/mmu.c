@@ -5,6 +5,7 @@
 #include "rpi-interrupts.h"
 #include "libc/helper-macros.h"
 #include "mmu-internal.h"
+#include "asm-helpers.h"
 
 // given.
 
@@ -103,14 +104,20 @@ uint32_t domain_access_ctrl_get(void) {
 
 // b4-42
 // set domain access control register to <r>
+// I pulled this from my pinned-vm code page 3-64 for R/W DACR
+cp_asm_set(cp_15_dacr, p15, 0, c3, c0, 0);
 __attribute__((weak))
 void domain_access_ctrl_set(uint32_t r) {
-    staff_domain_access_ctrl_set(r);
+    // staff_domain_access_ctrl_set(r);
+    cp_15_dacr_set(r);
+    prefetch_flush();
+    // check that it worked.
     assert(domain_access_ctrl_get() == r);
 }
 #if 0
 #endif
-
+// page B4-39 
 cp15_ctrl_reg1_t cp15_ctrl_reg1_rd(void) {
-    return staff_cp15_ctrl_reg1_rd();
+    return cp15_ctrl_reg1_rd();
+    // return staff_cp15_ctrl_reg1_rd();
 }

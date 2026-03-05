@@ -37,9 +37,10 @@ MK_FN(get_cache_type)
 // void reset(void)
 // clear the dcache, icache, tlbs
 MK_FN(mmu_reset)
-    b staff_mmu_reset
+    @ b staff_mmu_reset
 
-    asm_not_implemented()
+    @ asm_not_implemented()
+    
     bx lr
 
 // void cp15_domain_ctrl_wr(uint32_t dom_reg);
@@ -77,9 +78,16 @@ MK_FN(mmu_disable_set_asm)
 
 // void mmu_enable_set_asm(cp15_ctrl_reg1_t c);
 MK_FN(mmu_enable_set_asm)
-    b staff_mmu_enable_set_asm
+    // 1. program all the relevant cp15 registers of the current world 
 
-    asm_not_implemented()
+    // 2. program first-level and second-level page tables as required 
+
+    // 3. disable and invalidate the instruction cache for the corresponding world 
+
+    // 4. enable the mmu by setting bit 0 in the cp15 control register 
+    @ b staff_mmu_enable_set_asm
+
+    @ asm_not_implemented()
     bx lr
 
 MK_FN(mmu_sync_pte_mods)
@@ -88,3 +96,6 @@ MK_FN(mmu_sync_pte_mods)
     asm_not_implemented()
     bx lr
 
+MK_FN(cp15_ctrl_reg1_rd)
+    mrc p15, 0, r0, c1, c0, 0
+    bx lr
