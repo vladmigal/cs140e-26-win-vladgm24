@@ -70,7 +70,7 @@ static inline void ce_lo(uint8_t ce) {
         panic("expected 6 or 5, have: %d\n", ce);
     // recall: we didn't use any dev barriers in <gpio.c>
     dev_barrier();
-    todo("implement this\n");
+    gpio_set_off(ce);
 }
 
 // set <ce> high: we use a helper so we can
@@ -80,7 +80,7 @@ static inline void ce_hi(uint8_t ce) {
         panic("expected 6 or 5, have: %d\n", ce);
     // recall: we didn't use any dev barriers in <gpio.c>
     dev_barrier();
-    todo("implement this\n");
+    gpio_set_on(ce);
 }
 
 // initialize the NRF: [extension: pass in a channel]
@@ -88,7 +88,7 @@ nrf_t *nrf_init(nrf_conf_t c, uint32_t rxaddr, unsigned acked_p) {
     // to write yours, comment this out and start editing below.
     // if you get weird results later (part 2, part 3 etc), 
     // flip back on.
-    return staff_nrf_init(c, rxaddr, acked_p);
+    // return staff_nrf_init(c, rxaddr, acked_p);
 
     // start of initialization: go through and handle no-ack first,
     // then ack.  i'd do one test at a time.
@@ -116,7 +116,11 @@ nrf_t *nrf_init(nrf_conf_t c, uint32_t rxaddr, unsigned acked_p) {
         // enable pipe 1: 
         //   - NRF_EN_RXADDR
         //   - NRF_SETUP_RETR
-        todo("fill this in!\n");
+        nrf_put8_chk(n, NRF_EN_AA, 0);
+        // enable pipe 1: NRF_EN_RXADDR
+        nrf_put8_chk(n, NRF_EN_RXADDR, set_bit(1));
+        // disable retrans for no-ack
+        nrf_put8_chk(n, NRF_SETUP_RETR, 0);
 
         // when done, these should be true.
         // <nrf-hw-support.h>
@@ -132,12 +136,15 @@ nrf_t *nrf_init(nrf_conf_t c, uint32_t rxaddr, unsigned acked_p) {
         //    0 for retran.
 
         // reg = 4: NRF_SETUP_RETR: set retrans attempt and delay
-        // compute NRF_SETUP_RETR using:
-        //  - nrf_default_retran_attempts;
-        //  - nrf_default_retran_delay [note you have to 
-        //    convert to the right encoding]
-
-        todo("fill this in!\n");
+        // delay encoding: (ARD+1)*250 usec, so ARD=7 for 2000 usec
+        // attempts in lower 4 bits
+        unsigned ard = (nrf_default_retran_delay / 250) - 1;
+        uint8_t setup_retr = (ard << 4) | (nrf_default_retran_attempts & 0xf);
+        nrf_put8_chk(n, NRF_SETUP_RETR, setup_retr);
+        // reg1: NRF_EN_AA: enable auto-ack for pipes 0 and 1
+        nrf_put8_chk(n, NRF_EN_AA, set_bit(0) | set_bit(1));
+        // reg2: NRF_EN_RXADDR: enable pipes 0 and 1
+        nrf_put8_chk(n, NRF_EN_RXADDR, set_bit(0) | set_bit(1));
 
         // double check that both are enabled + acked.
         // helpers are in: <nrf-hw-support.h>
@@ -147,8 +154,9 @@ nrf_t *nrf_init(nrf_conf_t c, uint32_t rxaddr, unsigned acked_p) {
         assert(nrf_pipe_is_acked(n, 0));
     }
 
-    // turn off the other pipes.
-    todo("turn off other pipes\n");
+    // turn off the other pipes (set RX_PW to 0 for unused pipes).
+    for(int i = 2; i < 6; i++)
+        nrf_put8_chk(n, NRF_RX_PW_P0 + i, 0);
 
     // check
     for(int i = 2; i < 6; i++)
@@ -156,18 +164,29 @@ nrf_t *nrf_init(nrf_conf_t c, uint32_t rxaddr, unsigned acked_p) {
 
 
 
-    // reg=3: NRF_SETUP_AW: setup address size
-    todo("look at encoding!\n");
+    // reg=3: NRF_SETUP_AW: setup address size (01=3, 10=4, 11=5 bytes)
+    unsigned addr_nbytes = nrf_default_addr_nbytes;
+    uint8_t setup_aw = addr_nbytes - 2;  // encoding: 3 bytes -> 1
+    nrf_put8_chk(n, NRF_SETUP_AW, setup_aw);
 
     // clear NRF_TX_ADDR for determinism.
-    todo("set TX_ADDR addr to 0 for determinism\n");
+    nrf_set_addr(n, NRF_TX_ADDR, 0, addr_nbytes);
 
-    // set NRF_RX_PW_P1 and  NRF_RX_ADDR_P1
-    // set NRF_RX_ADDR_P0 if enabled.
-    // could also do when setup pipes.
+    // set NRF_RX_PW_P1 and NRF_RX_ADDR_P1
+    nrf_put8_chk(n, NRF_RX_PW_P1, c.nbytes);
+    nrf_set_addr(n, NRF_RX_ADDR_P1, rxaddr, addr_nbytes);
+    // set NRF_RX_ADDR_P0 and NRF_RX_PW_P0 if acked (tests expect P0=0, RX_PW_P0=0)
+    if(acked_p) {
+        nrf_set_addr(n, NRF_RX_ADDR_P0, 0, addr_nbytes);
+        nrf_put8_chk(n, NRF_RX_PW_P0, 0);
+    }
+    // Set message size = 0 for unused pipes (pipe 0 when no-ack).
+    if(!acked_p)
+        nrf_put8_chk(n, NRF_RX_PW_P0, 0);
 
-    // Set message size = 0 for unused pipes.  
-    //  [NOTE: I think redundant, but just to be sure.]
+    // set message size = 0 for unused pipes 
+        // reg=5: NRF_RF_CH: set channel
+    nrf_put8_chk(n, NRF_RF_CH, c.channel);
 
     // reg=6: RF_SETUP: setup data rate and power.
     // datarate already has the right encoding.
@@ -175,9 +194,16 @@ nrf_t *nrf_init(nrf_conf_t c, uint32_t rxaddr, unsigned acked_p) {
     // use:
     //  - nrf_default_data_rate;
     //  - nrf_default_db;
-    todo("setup NRF_RF_SETUP\n");
+    uint8_t rf_setup = nrf_default_data_rate | nrf_default_db;
+    nrf_put8_chk(n, NRF_RF_SETUP, rf_setup);
 
     // reg=7: status.  p59
+    // Clear interrupt bits and flush FIFOs before asserts (NRF persists across reboot).
+    // moved up before power up so FIFOs are cleared before the asserts  
+    nrf_tx_flush(n);
+    nrf_rx_flush(n);
+    nrf_put8(n, NRF_STATUS, (1<<6)|(1<<5)|(1<<4));  // clear RX_DR, TX_DS, MAX_RT
+
     // sanity check that it is empty and nothing else is set.
     //
     // NOTE: if we are in the midst of an active system,
@@ -207,16 +233,16 @@ nrf_t *nrf_init(nrf_conf_t c, uint32_t rxaddr, unsigned acked_p) {
     nrf_put8_chk(n, NRF_FEATURE, 0);
     nrf_put8_chk(n, NRF_DYNPD, 0);
 
-    nrf_tx_flush(n);
-    nrf_rx_flush(n);
-
     // p20: go from <PowerDown> to <Standby-I>
     // now go from make sure you delay long enough!
-    todo("go from <PowerDown> to <Standby-I>");
+    // todo("go from <PowerDown> to <Standby-I>");
+    // Write rx_config (PWR_UP=1, PRIM_RX=1) to power up and set RX mode.
+    nrf_put8_chk(n, NRF_CONFIG, rx_config);
+    delay_ms(2);  // wait for device to stabilize
 
-    // now go to RX mode: invariant = we are always in RX except for the 
+    // now go to RX mode: invariant = we are always in RX except for the  CE=1 to enter RX (Standby-I -> RX)
     // small amount of time we need to switch to TX to send a message.
-    todo("go from <Standby-I> to RX");
+    ce_hi(n->config.ce_pin);
 
     // should be true after setup.
     if(acked_p) {
@@ -292,17 +318,59 @@ int nrf_tx_send_ack(nrf_t *n, uint32_t txaddr,
     //  - if you get more than max_rt_interrupts
     //    you can panic for today.  but dump out the 
     //    configuration: good chance its a bad configure.
-    int res = staff_nrf_tx_send_ack(n, txaddr, msg, nbytes);
+    // int res = staff_nrf_tx_send_ack(n, txaddr, msg, nbytes);
+    unsigned addr_nbytes = nrf_get_addr_nbytes(n);
 
+    // Set P0 pipe to txaddr for receiving acks; set TX address
+    nrf_set_addr(n, NRF_RX_ADDR_P0, txaddr, addr_nbytes);
+    nrf_set_addr(n, NRF_TX_ADDR, txaddr, addr_nbytes);
+
+    // Put packet on TX fifo (use NRF_W_TX_PAYLOAD for ack'd packets)
+    nrf_putn(n, NRF_W_TX_PAYLOAD, msg, nbytes);
+    assert(!nrf_tx_fifo_empty(n));
+
+    // RX -> Standby-I: CE=0
+    ce_lo(n->config.ce_pin);
+    assert(nrf_is_standbyI(n));
+
+    // Set tx_config, then CE=1 to enter TX mode
+    nrf_put8_chk(n, NRF_CONFIG, tx_config);
+    ce_hi(n->config.ce_pin);
+    nrf_opt_assert(n, nrf_is_tx(n));
+
+    // Wait for TX interrupt (success) or MAX_RT (retrans exceeded)
+    while(!nrf_has_tx_intr(n) && !nrf_has_max_rt_intr(n))
+        ;
+
+    if(nrf_has_max_rt_intr(n)) {
+        nrf_rt_intr_clr(n);
+        nrf_tx_intr_clr(n);  // clear both in case
+        nrf_dump("max retrans - panic\n", n);
+        panic("max retransmission exceeded\n");
+    }
     // How to increment the total number of retransmissions.
     //  uint8_t cnt = nrf_get8(n, NRF_OBSERVE_TX);
     //  n->tot_retrans  += bits_get(cnt,0,3);
+    // success: clear TX interrupt, increment stats
+    assert(nrf_tx_fifo_empty(n));
+    nrf_tx_intr_clr(n);
+    n->tot_sent_msgs++;
+    n->tot_sent_bytes += nbytes;
+
+    // Increment retrans count from OBSERVE_TX
+    uint8_t cnt = nrf_get8(n, NRF_OBSERVE_TX);
+    n->tot_retrans += bits_get(cnt, 0, 3);
+
+    // Transition back to RX: Standby-II -> Standby-I (CE=0), then RX
+    ce_lo(n->config.ce_pin);
+    nrf_put8_chk(n, NRF_CONFIG, rx_config);
+    ce_hi(n->config.ce_pin);
 
     // when done: tx interrupt better be cleared.
     nrf_opt_assert(n, !nrf_has_tx_intr(n));
     // when done: better be back in rx mode.
     nrf_opt_assert(n, nrf_get8(n, NRF_CONFIG) == rx_config);
-    return res;
+    return nbytes;
 }
 
 // send packet without hardware ack.
@@ -320,7 +388,7 @@ int nrf_tx_send_noack(nrf_t *n, uint32_t txaddr,
     while(nrf_get_pkts(n))
         ;
 
-    // TODO: you would implement the send packet code.
+      // TODO: you would implement the send packet code.
     // see page 75.
     // 1. put packet on TX fifo.
     // 2. put NRF in TX mode, 
@@ -331,13 +399,39 @@ int nrf_tx_send_noack(nrf_t *n, uint32_t txaddr,
     // NOTE: 
     //   - If nRF24L01+ is in standby-II mode, it goes to 
     //     standby-I mode immediately if CE is set low.
-    int res = staff_nrf_tx_send_noack(n, txaddr, msg, nbytes);
+    // int res = staff_nrf_tx_send_noack(n, txaddr, msg, nbytes);
+        unsigned addr_nbytes = nrf_get_addr_nbytes(n);
+
+    // 1. set TX address
+    nrf_set_addr(n, NRF_TX_ADDR, txaddr, addr_nbytes);
+    // 2. put packet on TX fifo (use W_TX_PAYLOAD_NO_ACK for no-ack)
+    nrf_putn(n, W_TX_PAYLOAD_NO_ACK, msg, nbytes);
+    assert(!nrf_tx_fifo_empty(n));
+    // 3. RX -> Standby-I: CE=0
+    ce_lo(n->config.ce_pin);
+    assert(nrf_is_standbyI(n));
+    // 4. set tx_config, then CE=1 to enter TX mode
+    nrf_put8_chk(n, NRF_CONFIG, tx_config);
+    ce_hi(n->config.ce_pin);
+    nrf_opt_assert(n, nrf_is_tx(n));
+    // 5. wait for TX interrupt. (transmission complete)
+    while(!nrf_has_tx_intr(n))
+        ;
+    // 6. assert tx fifo is empty, clear interrupt, increment stats
+    assert(nrf_tx_fifo_empty(n));
+    nrf_tx_intr_clr(n);
+    n->tot_sent_msgs++;
+    n->tot_sent_bytes += nbytes;
+    // 7. transition back to RX: Standby-II -> Standby-I (CE=0), then RX
+    ce_lo(n->config.ce_pin);
+    nrf_put8_chk(n, NRF_CONFIG, rx_config);
+    ce_hi(n->config.ce_pin);
 
     // after done: tx interrupt better be cleared.
     nrf_opt_assert(n, !nrf_has_tx_intr(n));
     // after done: better be back in rx mode.
     nrf_opt_assert(n, nrf_get8(n, NRF_CONFIG) == rx_config);
-    return res;
+    return nbytes;
 }
 
 // while the RX fifo is not empty: read packets into the 
@@ -356,11 +450,10 @@ int nrf_tx_send_noack(nrf_t *n, uint32_t txaddr,
 int nrf_get_pkts(nrf_t *n) {
     // you can't check for packets unless in RX mode.
     nrf_opt_assert(n, nrf_get8(n, NRF_CONFIG) == rx_config);
-    if(!nrf_rx_has_packet(n)) 
-        return 0; 
+    if(!nrf_rx_has_packet(n))
+        return 0;
 
-    // TODO:
-    // data sheet gives the sequence to follow to get packets.
+     // data sheet gives the sequence to follow to get packets.
     // p76: 
     // do {
     //    0. assert(pipeid from STATUS != PIPEID_EMPTY)
@@ -372,8 +465,29 @@ int nrf_get_pkts(nrf_t *n) {
     //       if so, repeat from (1) --- we need to do this now in case
     //       a packet arrives b/n (1) and (2)
     // } while (rx fifo is not empty)
-    int res = staff_nrf_get_pkts(n);
+    // int res = staff_nrf_get_pkts(n);
+    unsigned nbytes = n->config.nbytes;
+    unsigned count = 0;
+    uint8_t buf[NRF_PKT_MAX];  // spec notes packets can be up to 32 bytes
+
+    while(!nrf_rx_fifo_empty(n)) {
+        unsigned pipeid = nrf_rx_get_pipeid(n);
+        if(pipeid_empty(pipeid))
+            panic("pipeid empty but rx fifo not empty\n");
+        if(pipeid != 1)
+            panic("expected pipe 1, got pipe %d\n", pipeid);
+
+        nrf_getn(n, NRF_R_RX_PAYLOAD, buf, nbytes);
+
+        if(!cq_push_n(&n->recvq, buf, nbytes))
+            panic("not enough space in receive queue\n");
+
+        nrf_rx_intr_clr(n);
+        n->tot_recv_msgs++;
+        n->tot_recv_bytes += nbytes;
+        count++;
+    }
 
     nrf_opt_assert(n, nrf_get8(n, NRF_CONFIG) == rx_config);
-    return res;
+    return count;
 }
