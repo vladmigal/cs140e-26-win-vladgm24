@@ -8,6 +8,8 @@
 #include "asm-helpers.h"
 
 // given.
+void mmu_enable_set_asm(cp15_ctrl_reg1_t c);
+void mmu_disable_set_asm(cp15_ctrl_reg1_t c);
 
 int mmu_is_enabled(void) {
     return cp15_ctrl_reg1_rd().MMU_enabled != 0;
@@ -25,7 +27,8 @@ void mmu_disable_set(cp15_ctrl_reg1_t c) {
     // record if dcache on.
     uint32_t cache_on_p = c.C_unified_enable;
 
-    staff_mmu_disable_set_asm(c);
+    // staff_mmu_disable_set_asm(c);
+    mmu_disable_set_asm(c);
 
     // re-enable if it was on.
     if(cache_on_p) {
@@ -51,7 +54,8 @@ void mmu_disable(void) {
 // real work (you'll write this code next time).
 void mmu_enable_set(cp15_ctrl_reg1_t c) {
     assert(c.MMU_enabled);
-    staff_mmu_enable_set_asm(c);
+    // staff_mmu_enable_set_asm(c);
+    mmu_enable_set_asm(c);
 }
 
 // enable mmu by flipping enable bit.
@@ -67,7 +71,8 @@ void mmu_set_ctx(uint32_t pid, uint32_t asid, void *pt) {
     assert(asid!=0);
     assert(asid<64);
     // set_procid_ttbr0(pid, asid, pt);
-    staff_cp15_set_procid_ttbr0(pid << 8 | asid, pt);
+    // staff_cp15_set_procid_ttbr0(pid << 8 | asid, pt);
+    cp15_set_procid_ttbr0(pid << 8 | asid, pt);
 }
 
 // set so that we use armv6 memory.
@@ -117,7 +122,7 @@ void domain_access_ctrl_set(uint32_t r) {
 #if 0
 #endif
 // page B4-39 
-cp15_ctrl_reg1_t cp15_ctrl_reg1_rd(void) {
-    return cp15_ctrl_reg1_rd();
-    // return staff_cp15_ctrl_reg1_rd();
-}
+// cp15_ctrl_reg1_t cp15_ctrl_reg1_rd(void) {
+//     return cp15_ctrl_reg1_rd();
+//     // return staff_cp15_ctrl_reg1_rd();
+// }
