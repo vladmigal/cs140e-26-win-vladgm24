@@ -58,21 +58,25 @@ void notmain() {
   }
 #endif
 
-    todo("run hash-sd/hash-files on your firmware and fill in the hash values!\n");
+    // todo("run hash-sd/hash-files on your firmware and fill in the hash values!\n");
     // check that you can read data correctly.
+    // read_and_hash(&fs, &root, "BOOTCODE.BIN", 0xfd8d57d1);
+    read_and_hash(&fs, &root, "START_CD.ELF", 0xd6a833c7); // my pi sd card renamed it to 0xd6a833c7
     read_and_hash(&fs, &root, "BOOTCODE.BIN", 0xfd8d57d1);
-    read_and_hash(&fs, &root, "START.ELF", 0xf36a80ce);
+
 
     // this could possibly fail if you have a different gcc
     // version --- change the cksum if so.
     output("if the hash of <hello-f.bin> fails: make sure its hash is correct\n");
-    read_and_hash(&fs, &root, "HELLO-F.BIN", 0xd9e29bb9);
+    // read_and_hash(&fs, &root, "HELLO-F.BIN", 0xd9e29bb9);
+    // 0xffce23f
+    read_and_hash(&fs, &root, "HELLO-F.BIN", 0xffce23f);
 
     // fill in the cksum values for these.
-    todo("fill in the checksum for these next three files (use `hash-files`)\n");
-    read_and_hash(&fs, &root, "BOOTLO~1.BIN", 0);
-    read_and_hash(&fs, &root, "CONFIG.TXT", 0);
-    read_and_hash(&fs, &root, "KERNEL.IMG", 0);
+    // todo("fill in the checksum for these next three files (use `hash-files`)\n");
+    read_and_hash(&fs, &root, "BOOTLO~8.BIN", 0xed7e8fc7); // not sure what dawson wants here
+    read_and_hash(&fs, &root, "CONFIG.TXT", 0x64bf62d4);
+    read_and_hash(&fs, &root, "KERNEL.IMG", 0xd6899b1f);
 
     printk("PASS: %s\n", __FILE__);
 }

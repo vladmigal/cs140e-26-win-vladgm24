@@ -8,21 +8,23 @@
 static int trace_p = 1; 
 static int init_p = 0;
 
-fat32_boot_sec_t boot_sector;
+fat32_boot_sec_t *boot_sector;
+uint32_t SECTOR_SIZE = 512; 
 
 
 fat32_fs_t fat32_mk(mbr_partition_ent_t *partition) {
   demand(!init_p, "the fat32 module is already in use\n");
-  // TODO: Read the boot sector (of the partition) off the SD card.
-  unimplemented();
-
-  // TODO: Verify the boot sector (also called the volume id, `fat32_volume_id_check`)
-  unimplemented();
-
-  // TODO: Read the FS info sector (the sector immediately following the boot
+  // Read the boot sector (of the partition) off the SD card.
+  boot_sector = pi_sec_read(partition->lba_start,1);
+  // Verify the boot sector (also called the volume id, `fat32_volume_id_check`)
+  fat32_volume_id_check(boot_sector);
+  // boot_sector = *(fat32_boot_sec_t *)boot_sector_ptr;
+  // Read the FS info sector (the sector immediately following the boot
   // sector) and check it (`fat32_fsinfo_check`, `fat32_fsinfo_print`)
-  assert(boot_sector.info_sec_num == 1);
-  unimplemented();
+  assert(boot_sector->info_sec_num == 1);
+  struct fsinfo *info = pi_sec_read((partition->lba_start + boot_sector->info_sec_num),1);
+  fat32_fsinfo_check(info);
+  fat32_fsinfo_print("file system info initial load", info);
 
   // END OF PART 2
   // The rest of this is for Part 3:
@@ -34,8 +36,13 @@ fat32_fs_t fat32_mk(mbr_partition_ent_t *partition) {
   unsigned sec_per_cluster = -1; // from the boot sector
   unsigned root_first_cluster = -1; // from the boot sector
   unsigned n_entries = -1; // from the boot sector
-  unimplemented();
-
+  lba_start = partition->lba_start;
+  fat_begin_lba = lba_start + boot_sector->reserved_area_nsec; 
+  cluster_begin_lba = fat_begin_lba + (boot_sector->nfats * boot_sector->nsec_per_fat);
+  sec_per_cluster = boot_sector->sec_per_cluster;
+  root_first_cluster = boot_sector->first_cluster;
+  uint16_t size_of_entries = 32;
+  n_entries = boot_sector->bytes_per_sec / size_of_entries;
   /*
    * TODO: Read in the entire fat (one copy: worth reading in the second and
    * comparing).
@@ -49,7 +56,10 @@ fat32_fs_t fat32_mk(mbr_partition_ent_t *partition) {
    * Store the FAT in a heap-allocated array.
    */
   uint32_t *fat;
-  unimplemented();
+  // boot_sector->sec_per_cluster;
+  // n_entries from fat32
+  fat = (uint32_t *)pi_sec_read(fat_begin_lba, boot_sector->nsec_per_fat);
+
 
   // Create the FAT32 FS struct with all the metadata
   fat32_fs_t fs = (fat32_fs_t) {
@@ -86,13 +96,13 @@ static uint32_t cluster_to_lba(fat32_fs_t *f, uint32_t cluster_num) {
 
 pi_dirent_t fat32_get_root(fat32_fs_t *fs) {
   demand(init_p, "fat32 not initialized!");
-  // TODO: return the information corresponding to the root directory (just
+  // return the information corresponding to the root directory (just
   // cluster_id, in this case)
-  unimplemented();
+
   return (pi_dirent_t) {
     .name = "",
       .raw_name = "",
-      .cluster_id = -1, // fix this
+      .cluster_id = fs->root_dir_first_cluster, // changed this
       .is_dir_p = 1,
       .nbytes = 0,
   };
@@ -104,9 +114,23 @@ static uint32_t get_cluster_chain_length(fat32_fs_t *fs, uint32_t start_cluster)
   // TODO: Walk the cluster chain in the FAT until you see a cluster where
   // `fat32_fat_entry_type(cluster) == LAST_CLUSTER`.  Count the number of
   // clusters.
+  unsigned len = 0;
+  uint32_t curr_cluster = start_cluster;
+  if (fat32_fat_entry_type(curr_cluster) == FREE_CLUSTER) return 0;
 
-  unimplemented();
-  return 0;
+  while (1) {
+    len++; // found a valid cluster, count it
+    uint32_t next_entry = fs->fat[curr_cluster] & 0x0FFFFFFF;
+    // end on LAST CLUSTER per spec recomendations
+    if (fat32_fat_entry_type(next_entry) == LAST_CLUSTER) {
+        break;
+    }
+    curr_cluster = next_entry;
+    // safety break to prevent infinite loops on corrupt disks
+    // if (len > fs->n_entries) panic("Corrupt FAT: infinite loop detected!\n");
+  }
+  
+  return len;  
 }
 
 // Given the starting cluster index, read a cluster chain into a contiguous
@@ -117,7 +141,25 @@ static void read_cluster_chain(fat32_fs_t *fs, uint32_t start_cluster, uint8_t *
   // fat32_fat_entry_type(cluster) == LAST_CLUSTER.  For each cluster, copy it
   // to the buffer (`data`).  Be sure to offset your data pointer by the
   // appropriate amount each time.
-  unimplemented();
+  // unimplemented();
+  uint32_t curr_cluster = start_cluster;
+  uint32_t bytes_per_cluster = fs->sectors_per_cluster * SECTOR_SIZE; // Standard 512-byte sectors
+
+  while (1) {
+    // when traversing all directory entries, don't copy these out.
+        // convert the Cluster ID to a physical disk address (LBA)
+        // use formula from readme 
+        uint32_t lba = fs->cluster_begin_lba + (curr_cluster - 2) * fs->sectors_per_cluster;
+        // read the actual data from the SD card into the current position of 'data'
+        pi_sd_read(data, lba, fs->sectors_per_cluster);
+        data += bytes_per_cluster;
+        uint32_t next_entry = fs->fat[curr_cluster];
+        // spec notes exact codes can vary 
+        if (fat32_fat_entry_type(next_entry) == LAST_CLUSTER) {
+            break;
+        }
+        curr_cluster = next_entry;
+    }
 }
 
 // Converts a fat32 internal dirent into a generic one suitable for use outside
@@ -139,37 +181,50 @@ static pi_dirent_t dirent_convert(fat32_dirent_t *d) {
 // Return a heap-allocated array of dirents.
 static fat32_dirent_t *get_dirents(fat32_fs_t *fs, uint32_t cluster_start, uint32_t *dir_n) {
   // TODO: figure out the length of the cluster chain (see
-  // `get_cluster_chain_length`)
-  unimplemented();
-
-  // TODO: allocate a buffer large enough to hold the whole directory
-  unimplemented();
-
-  // TODO: read in the whole directory (see `read_cluster_chain`)
-  unimplemented();
-  return (fat32_dirent_t *)NULL;
+  uint32_t chain_len = get_cluster_chain_length(fs, cluster_start);
+  // allocate a buffer large enough to hold the whole directory
+  uint32_t t_bytes = chain_len * fs->sectors_per_cluster * SECTOR_SIZE;
+  // dir_n not explicitly defined; assuming num of dirents 
+  *dir_n = t_bytes / sizeof(fat32_dirent_t);
+  uint8_t *data = kmalloc(t_bytes);
+  // read in the whole directory 
+  read_cluster_chain(fs, cluster_start, data);
+  // assuming i can just cast :) 
+  return (fat32_dirent_t *)data;
 }
 
 pi_directory_t fat32_readdir(fat32_fs_t *fs, pi_dirent_t *dirent) {
   demand(init_p, "fat32 not initialized!");
   demand(dirent->is_dir_p, "tried to readdir a file!");
-  // TODO: use `get_dirents` to read the raw dirent structures from the disk
+  // use `get_dirents` to read the raw dirent structures from the disk
   uint32_t n_dirents;
   fat32_dirent_t *dirents = get_dirents(fs, dirent->cluster_id, &n_dirents);
 
-  // TODO: allocate space to store the pi_dirent_t return values
-  unimplemented();
+  // allocate space to store the pi_dirent_t return values
+  pi_dirent_t *pi_dirents = kmalloc(n_dirents*sizeof(pi_dirent_t));
 
   // TODO: iterate over the directory and create pi_dirent_ts for every valid
   // file.  Don't include empty dirents, LFNs, or Volume IDs.  You can use
   // `dirent_convert`.
-  unimplemented();
+  unsigned val_count = 0;
+  for (int i = 0; i < n_dirents; i++) {
+    fat32_dirent_t *cur = &dirents[i];
+    // break if found end (accounts for junk)
+    // first byte is zero for end of directory 
+    if (cur->filename[0] == 0x00) break;
+    // when traversing all directory entries, don't copy these out.
+    if (fat32_dirent_free(cur)) continue; // free space
+    if (fat32_dirent_is_lfn(cur)) continue; // LFN version of name
+    if (cur->attr & FAT32_VOLUME_LABEL) continue; // volume label
+    pi_dirents[val_count] = dirent_convert(cur);
+    val_count++;
+  }
 
-  // TODO: create a pi_directory_t using the dirents and the number of valid
+  // create a pi_directory_t using the dirents and the number of valid
   // dirents we found
   return (pi_directory_t) {
-    .dirents = NULL,
-    .ndirents = 0,
+    .dirents = pi_dirents,
+    .ndirents = val_count,
   };
 }
 
@@ -177,8 +232,39 @@ static int find_dirent_with_name(fat32_dirent_t *dirents, int n, char *filename)
   // TODO: iterate through the dirents, looking for a file which matches the
   // name; use `fat32_dirent_name` to convert the internal name format to a
   // normal string.
-  unimplemented();
-  return -1;
+  // unimplemented();
+  // assume that the filename is null terminating
+  // unsigned filename_len = strlen(filename);
+  // // name is at most 10 chars (11 - null term)  
+  // if (filename_len > 10 || filename_len < 1) {
+  //   return -1; 
+  // }
+
+  // for (int i = 0; i < n; i++) {
+  //   // i just used a pointer to not touch original :) 
+  //   fat32_dirent_t *cur = &dirents[i];
+  //   char name[16]; // just copied example above :0
+  //   fat32_dirent_name(cur,name);
+  //   unsigned name_len = strlen(cur->filename);
+  //   if (strlen(cur->filename) != filename_len) continue;
+  //   // found a match
+  //   if (strncmp(cur->filename,filename,filename_len) == 0) { 
+  //     // adjust pointer for caller 
+  //     dirents = cur; 
+  //     return 0; 
+  //   }
+  // }
+  // return -1;
+  for (int i = 0; i < n; i++) {
+        char name[16]; 
+        // simplify name per above comment
+        fat32_dirent_name(&dirents[i], name); 
+        // return the index of the match 
+        if (strcmp(name, filename) == 0) { 
+            return i; 
+        }
+    }
+    return -1;
 }
 
 pi_dirent_t *fat32_stat(fat32_fs_t *fs, pi_dirent_t *directory, char *filename) {
@@ -186,16 +272,23 @@ pi_dirent_t *fat32_stat(fat32_fs_t *fs, pi_dirent_t *directory, char *filename) 
   demand(directory->is_dir_p, "tried to use a file as a directory");
 
   // TODO: use `get_dirents` to read the raw dirent structures from the disk
-  unimplemented();
-
-  // TODO: Iterate through the directory's entries and find a dirent with the
+  uint32_t dir_n;
+  fat32_dirent_t *dirents = get_dirents(fs,directory->cluster_id,&dir_n);
+  // Iterate through the directory's entries and find a dirent with the
   // provided name.  Return NULL if no such dirent exists.  You can use
   // `find_dirent_with_name` if you've implemented it.
-  unimplemented();
-
+  // fat32_dirent_t *dirents = get_dirents(fs,directory->cluster_id,&dir_n); 
+  unsigned match_idx = find_dirent_with_name(dirents,dir_n,filename); 
   // TODO: allocate enough space for the dirent, then convert
   // (`dirent_convert`) the fat32 dirent into a Pi dirent.
   pi_dirent_t *dirent = NULL;
+  // found match 
+  if (match_idx >= 0) {
+    dirent = kmalloc(sizeof(pi_dirent_t));
+    // *dirent = dirent_convert(dirents);
+    *dirent = dirent_convert(&dirents[match_idx]);
+  }
+
   return dirent;
 }
 
@@ -204,24 +297,31 @@ pi_file_t *fat32_read(fat32_fs_t *fs, pi_dirent_t *directory, char *filename) {
   demand(init_p, "fat32 not initialized!");
   demand(directory->is_dir_p, "tried to use a file as a directory!");
 
-  // TODO: read the dirents of the provided directory and look for one matching the provided name
-  unimplemented();
+  // read the dirents of the provided directory and look for one matching the provided name
+  pi_dirent_t *dir = fat32_stat(fs, directory, filename);
+  // no match found 
+  if (dir == NULL) {
+    return NULL;
+  }
 
-  // TODO: figure out the length of the cluster chain
-  unimplemented();
+  // figure out the length of the cluster chain
+  uint32_t chain_len = get_cluster_chain_length(fs,dir->cluster_id);
+
 
   // TODO: allocate a buffer large enough to hold the whole file
-  unimplemented();
+  // unimplemented();
+  uint32_t t_bytes = chain_len * fs->sectors_per_cluster * SECTOR_SIZE;
 
   // TODO: read in the whole file (if it's not empty)
-  unimplemented();
+  uint8_t *data = kmalloc(t_bytes);
+  read_cluster_chain(fs,dir->cluster_id,data);
 
   // TODO: fill the pi_file_t
   pi_file_t *file = kmalloc(sizeof(pi_file_t));
   *file = (pi_file_t) {
-    .data = NULL,
-    .n_data = 0,
-    .n_alloc = 0,
+    .data = data,
+    .n_data = dir->nbytes,
+    .n_alloc = t_bytes,
   };
   return file;
 }

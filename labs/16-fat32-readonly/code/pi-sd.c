@@ -11,7 +11,7 @@
 #endif
 
 #include "libc/our-crc32.h"
-
+// set to 1 to get chksum
 static int trace_p = 0;
 static int init_p = 0;
 

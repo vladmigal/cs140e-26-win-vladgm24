@@ -76,7 +76,14 @@ void notmain() {
     // jump to it using BRANCHTO.  make sure
     // you skip the header!  (see in hello-f.list
     // and memmap.fixed in 13-fat32/hello-fixed
-    unimplemented();
+    // unimplemented();
+    //  Make sure you jump to <LINK_ADDR+SIZEOF(.crt0_header)>
+    uint32_t header_size = p[1];
+    uint32_t link_addr   = p[2];
+    uint32_t prog_size   = p[3];
+
+    memcpy((void*)link_addr, f->data + header_size, prog_size);
+    BRANCHTO(p[2] + p[1]);
 
     trace("returned from <%s>!\n", name);
 
