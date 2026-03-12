@@ -48,6 +48,7 @@ MK_FN(mmu_reset)
     @ invalidate the TLB , need to do this after inv_all_caches since tlb can hold addresses for each cache
     INV_TLB(r0)
     @ do we need a DSB here?
+    DSB(r0)
     @ flush the prefetch buffer 
     PREFETCH_FLUSH(r0)
     bx lr
@@ -82,14 +83,19 @@ MK_FN(cp15_set_procid_ttbr0)
     @ asm_not_implemented()
     mov r2, #0
     ASID_SET(r2) @ set ASID to 0 since we're synching the ASID and TLB reg 
+    FLUSH_BTB(r2)
     PREFETCH_FLUSH(r2)
     @ change Translation Table Base Register (TTBR0) assuming 0 from func name :)
     @ we use the pointer passed in r1 (2nd param)
-    TTBR0_SET(r1)            
+    TTBR0_SET(r1)  
+    TTBR1_SET(r2) 
+    TTBR_BASE_CTRL_WR(r2)
+    FLUSH_BTB(r2)
     PREFETCH_FLUSH(r2)
     @ cange ASID to the new value
     @ we use the combined PID/ASID passed in r0 (1st param)
-    ASID_SET(r0)            
+    ASID_SET(r0)       
+    FLUSH_BTB(r2)     
     PREFETCH_FLUSH(r2)
     bx lr
 
@@ -107,8 +113,8 @@ MK_FN(mmu_disable_set_asm)
     @ Disable the data cache by clearing bit 2 in the control register
     @ spec says i can do this b4 disabling MMU 
     CONTROL_REG1_RD(r2) @ read the control register into r2
-    mov r1, #1           @ Load the value 1 into R1
-    lsl r1, r1, #2        @ Left shift R1 by 2 bits to create a mask for bit 2
+    mov r1, #1           @ load the value 1 into R1
+    lsl r1, r1, #2        @ left shift R1 by 2 bits to create a mask for bit 2
     bic r2, r2, r1
     CONTROL_REG1_WR(r2) @ write the modified control register back to disable D-cache
     mov r1, #0
@@ -120,6 +126,8 @@ MK_FN(mmu_disable_set_asm)
     @ test passes in the 0 bit 
     CONTROL_REG1_WR(r0)
     PREFETCH_FLUSH(r1)
+    INV_ICACHE(r1)
+    DSB(r1)
     @ test reenables the data cache 
     FLUSH_BTB(r1) 
     PREFETCH_FLUSH(r1)
@@ -151,9 +159,9 @@ MK_FN(mmu_enable_set_asm)
     @ invalidate the icache
     INV_ICACHE(r1)
     DSB(r1) @ this actuall ensures icache is invalidated 
-    @ PREFETCH_FLUSH(r1) @ changed cp15 
     @ assume r0 (like in test already set bit 0 to 1 for you)
     CONTROL_REG1_WR(r0)
+    @ PREFETCH_FLUSH(r1) @ changed cp15 
     @ (B2-24) any change to cp15 requires a prefetch flush 
     @ forces the CPU to re-fetch instructions using the new MMU translations.
     PREFETCH_FLUSH(r1)

@@ -17,9 +17,10 @@
 static void *null_pt = 0;
 
 // should we have a pinned version?
-void domain_access_ctrl_set(uint32_t d) {
-    staff_domain_access_ctrl_set(d);
-}
+// lab15 wanted me to comment dis out 
+// void domain_access_ctrl_set(uint32_t d) {
+//     staff_domain_access_ctrl_set(d);
+// }
 enum { L1_NENT = 4096, L1_BYTES = L1_NENT * 4, L1_ALIGN = 1 << 14 };
 // random PIN_PID :) 
 enum { PIN_PID = 420 };

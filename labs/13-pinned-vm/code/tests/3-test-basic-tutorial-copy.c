@@ -115,7 +115,7 @@ cp_asm_get(cp_15_ifsr, p15, 0, c5, c0, 1);
 cp_asm_get(cp_15_far, p15, 0, c6, c0, 0);
 // B4-42: Domain Access Control Register (DACR)
 // Used to change domain permissions (Client, No Access, Manager)
-cp_asm_set(cp_15_dacr, p15, 0, c3, c0, 0)
+cp_asm_set(cp_15_dacr, p15, 0, c3, c0, 0);
 
 static void data_abort_handler(regs_t *r) {
     // Read the fault address and status registers 
