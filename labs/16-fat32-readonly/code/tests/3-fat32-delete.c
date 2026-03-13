@@ -3,7 +3,7 @@
 #include "fat32.h"
 
 void notmain() {
-  kmalloc_init(FAT32_HEAP_MB);
+  kmalloc_init();
   pi_sd_init();
 
   printk("Reading the MBR.\n");

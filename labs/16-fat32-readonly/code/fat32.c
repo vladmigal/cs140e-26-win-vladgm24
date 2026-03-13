@@ -10,6 +10,7 @@ static int init_p = 0;
 
 fat32_boot_sec_t *boot_sector;
 uint32_t SECTOR_SIZE = 512; 
+uint32_t CLUSTER_NUMBER_MASK = 0x0FFFFFFF; // lower 28 bits store actual cluster num
 
 
 fat32_fs_t fat32_mk(mbr_partition_ent_t *partition) {
@@ -120,7 +121,7 @@ static uint32_t get_cluster_chain_length(fat32_fs_t *fs, uint32_t start_cluster)
 
   while (1) {
     len++; // found a valid cluster, count it
-    uint32_t next_entry = fs->fat[curr_cluster] & 0x0FFFFFFF;
+    uint32_t next_entry = fs->fat[curr_cluster] & CLUSTER_NUMBER_MASK;
     // end on LAST CLUSTER per spec recomendations
     if (fat32_fat_entry_type(next_entry) == LAST_CLUSTER) {
         break;
@@ -232,39 +233,21 @@ static int find_dirent_with_name(fat32_dirent_t *dirents, int n, char *filename)
   // TODO: iterate through the dirents, looking for a file which matches the
   // name; use `fat32_dirent_name` to convert the internal name format to a
   // normal string.
-  // unimplemented();
-  // assume that the filename is null terminating
-  // unsigned filename_len = strlen(filename);
-  // // name is at most 10 chars (11 - null term)  
-  // if (filename_len > 10 || filename_len < 1) {
-  //   return -1; 
-  // }
-
-  // for (int i = 0; i < n; i++) {
-  //   // i just used a pointer to not touch original :) 
-  //   fat32_dirent_t *cur = &dirents[i];
-  //   char name[16]; // just copied example above :0
-  //   fat32_dirent_name(cur,name);
-  //   unsigned name_len = strlen(cur->filename);
-  //   if (strlen(cur->filename) != filename_len) continue;
-  //   // found a match
-  //   if (strncmp(cur->filename,filename,filename_len) == 0) { 
-  //     // adjust pointer for caller 
-  //     dirents = cur; 
-  //     return 0; 
-  //   }
-  // }
-  // return -1;
   for (int i = 0; i < n; i++) {
-        char name[16]; 
-        // simplify name per above comment
-        fat32_dirent_name(&dirents[i], name); 
-        // return the index of the match 
-        if (strcmp(name, filename) == 0) { 
-            return i; 
-        }
+    fat32_dirent_t *d = &dirents[i];
+    if (d->filename[0] == 0x00)
+      break;
+    if (fat32_dirent_free(d) || fat32_dirent_is_lfn(d))
+      continue;
+    char name[16];
+    // simplify name per above comment
+    fat32_dirent_name(d, name);
+    // return the index of the match
+    if (strcmp(name, filename) == 0) {
+      return i;
     }
-    return -1;
+  }
+  return -1;
 }
 
 pi_dirent_t *fat32_stat(fat32_fs_t *fs, pi_dirent_t *directory, char *filename) {
@@ -278,7 +261,7 @@ pi_dirent_t *fat32_stat(fat32_fs_t *fs, pi_dirent_t *directory, char *filename) 
   // provided name.  Return NULL if no such dirent exists.  You can use
   // `find_dirent_with_name` if you've implemented it.
   // fat32_dirent_t *dirents = get_dirents(fs,directory->cluster_id,&dir_n); 
-  unsigned match_idx = find_dirent_with_name(dirents,dir_n,filename); 
+  int match_idx = find_dirent_with_name(dirents, dir_n, filename); 
   // TODO: allocate enough space for the dirent, then convert
   // (`dirent_convert`) the fat32 dirent into a Pi dirent.
   pi_dirent_t *dirent = NULL;
@@ -336,7 +319,18 @@ static uint32_t find_free_cluster(fat32_fs_t *fs, uint32_t start_cluster) {
   // (fat32_fat_entry_type == FREE_CLUSTER).  Start from cluster 3.  Panic if
   // there are none left.
   if (start_cluster < 3) start_cluster = 3;
-  unimplemented();
+  // unimplemented();
+  for (uint32_t c = start_cluster; c < fs->n_entries; c++) {
+    uint32_t entry = fs->fat[c] & CLUSTER_NUMBER_MASK;
+    if (fat32_fat_entry_type(entry) == FREE_CLUSTER)
+      return c;
+  }
+  // 3 -> start_cluster checks the part i skipped.
+  for (uint32_t c = 3; c < start_cluster && c < fs->n_entries; c++) {
+    uint32_t entry = fs->fat[c] & CLUSTER_NUMBER_MASK;
+    if (fat32_fat_entry_type(entry) == FREE_CLUSTER)
+      return c;
+  }
   if (trace_p) trace("failed to find free cluster from %d\n", start_cluster);
   panic("No more clusters on the disk!\n");
 }
@@ -347,8 +341,8 @@ static void write_fat_to_disk(fat32_fs_t *fs) {
   // if the FATs are out of sync, but most OSes just read the first one without
   // complaining.
   if (trace_p) trace("syncing FAT\n");
-  unimplemented();
-
+  // unimplemented();
+  pi_sd_write(fs->fat, fs->fat_begin_lba, boot_sector->nsec_per_fat);
 }
 
 // Given the starting cluster index, write the data in `data` over the
@@ -368,25 +362,113 @@ static void write_cluster_chain(fat32_fs_t *fs, uint32_t start_cluster, uint8_t 
   //
   //  This is the main "write" function we'll be using; the other functions
   //  will delegate their writing operations to this.
-
-  // TODO: As long as we have bytes left to write and clusters to write them
+  uint32_t bytes_per_cluster = fs->sectors_per_cluster * SECTOR_SIZE;
+  // As long as we have bytes left to write and clusters to write them
   // to, walk the cluster chain writing them out.
-  unimplemented();
+  // unimplemented();
+  uint32_t remaining = nbytes;
+  uint8_t *p = data;
+  uint32_t cur_cluster = start_cluster;
+  uint32_t prev_cluster = 0;
+  uint32_t first_unused_cluster = 0;
+  // free all the clusters in the edge case nbytes is 0 
+  if (remaining == 0) {
+    if (start_cluster >= 2) {
+      uint32_t c = start_cluster;
+      while (1) {
+        uint32_t next = fs->fat[c] & CLUSTER_NUMBER_MASK;
+        fs->fat[c] = FREE_CLUSTER;
+        if (fat32_fat_entry_type(next) == LAST_CLUSTER)
+          break;
+        c = next;
+      }
+      pi_sd_write(fs->fat, fs->fat_begin_lba, boot_sector->nsec_per_fat);
+    }
+    return;
+  }
+  // spec notes first two are reserved 
+  demand(cur_cluster >= 2, "invalid start cluster for non-empty write");
 
-  // TODO: If we run out of clusters to write to, find free clusters using the
+  while (remaining > 0) {
+    uint32_t to_write = remaining < bytes_per_cluster ? remaining : bytes_per_cluster;
+    uint32_t lba = fs->cluster_begin_lba + (cur_cluster - 2) * fs->sectors_per_cluster;
+    if (to_write == bytes_per_cluster) {
+      pi_sd_write(p, lba, fs->sectors_per_cluster);
+    } else {
+      uint8_t *tmp = kmalloc(bytes_per_cluster);
+      memset(tmp, 0, bytes_per_cluster);
+      memcpy(tmp, p, to_write);
+      pi_sd_write(tmp, lba, fs->sectors_per_cluster);
+    }
+
+    p += to_write;
+    remaining -= to_write;
+    prev_cluster = cur_cluster;
+    if (remaining == 0)
+      break;
+
+    uint32_t next_entry = fs->fat[cur_cluster] & CLUSTER_NUMBER_MASK;
+    if (fat32_fat_entry_type(next_entry) == LAST_CLUSTER) {
+      first_unused_cluster = cur_cluster;
+      break;
+    }
+    cur_cluster = next_entry;
+  }
+
+  // If we run out of clusters to write to, find free clusters using the
   // FAT and continue writing the bytes out.  Update the FAT to reflect the new
   // cluster.
-  unimplemented();
+  // unimplemented();
+  while (remaining > 0) {
+    uint32_t new_cluster = find_free_cluster(fs, 3);
+    fs->fat[first_unused_cluster] = new_cluster;
+    fs->fat[new_cluster] = CLUSTER_NUMBER_MASK;
+
+    uint32_t to_write = remaining < bytes_per_cluster ? remaining : bytes_per_cluster;
+    uint32_t lba = fs->cluster_begin_lba + (new_cluster - 2) * fs->sectors_per_cluster;
+    if (to_write == bytes_per_cluster) {
+      pi_sd_write(p, lba, fs->sectors_per_cluster);
+    } else {
+      uint8_t *tmp = kmalloc(bytes_per_cluster);
+      memset(tmp, 0, bytes_per_cluster);
+      memcpy(tmp, p, to_write);
+      pi_sd_write(tmp, lba, fs->sectors_per_cluster);
+    }
+
+    p += to_write;
+    remaining -= to_write;
+    prev_cluster = new_cluster;
+    first_unused_cluster = new_cluster;
+  }
 
   // TODO: If we run out of bytes to write before using all the clusters, mark
   // the final cluster as "LAST_CLUSTER" in the FAT, then free all the clusters
   // later in the chain.
-  unimplemented();
+  // unimplemented();
+  uint32_t free_start = 0;
+  if (remaining == 0) {
+    uint32_t old_next = fs->fat[prev_cluster] & CLUSTER_NUMBER_MASK;
+    if (fat32_fat_entry_type(old_next) == USED_CLUSTER)
+      free_start = old_next;
+    fs->fat[prev_cluster] = CLUSTER_NUMBER_MASK;
+  }
+
+  while (free_start) {
+    uint32_t next = fs->fat[free_start] & CLUSTER_NUMBER_MASK;
+    fs->fat[free_start] = FREE_CLUSTER;
+    if (fat32_fat_entry_type(next) == LAST_CLUSTER)
+      break;
+    free_start = next;
+  }
 
   // TODO: Ensure that the last cluster in the chain is marked "LAST_CLUSTER".
   // The one exception to this is if we're writing 0 bytes in total, in which
   // case we don't want to use any clusters at all.
-  unimplemented();
+  // unimplemented();
+  if (nbytes > 0 && prev_cluster >= 2)
+    fs->fat[prev_cluster] = CLUSTER_NUMBER_MASK;
+
+  write_fat_to_disk(fs);
 }
 
 int fat32_rename(fat32_fs_t *fs, pi_dirent_t *directory, char *oldname, char *newname) {
@@ -399,16 +481,38 @@ int fat32_rename(fat32_fs_t *fs, pi_dirent_t *directory, char *oldname, char *ne
   demand(init_p, "fat32 not initialized!");
   if (trace_p) trace("renaming %s to %s\n", oldname, newname);
   if (!fat32_is_valid_name(newname)) return 0;
+  if (!fat32_is_valid_name(oldname)) return 0;
+  if (strcmp(oldname, newname) == 0) return 1;
 
   // TODO: get the dirents and find the right one
-  unimplemented();
+  // unimplemented();
+  uint32_t dir_n = 0;
+  fat32_dirent_t *dirents = get_dirents(fs, directory->cluster_id, &dir_n);
 
+  int old_idx = find_dirent_with_name(dirents, dir_n, oldname);
+  if (old_idx < 0){
+      if (trace_p) trace("find dirent with name, returned -1 \n");
+    return 0;
+  }
+  // If destination exists as some *other* file, reject rename.
+  int new_idx = find_dirent_with_name(dirents, dir_n, newname);
+  if (new_idx >= 0 && new_idx != old_idx) {
+    if (trace_p) trace("destination exists at some other file, case 1\n");
+    return 0;
+  }
+
+  if (old_idx < 0){
+    if (trace_p) trace("destination exists at some other file, case 2\n");
+    return 0;
+  }
   // TODO: update the dirent's name
-  unimplemented();
+  // unimplemented();
+  fat32_dirent_set_name(&dirents[old_idx], newname);
 
   // TODO: write out the directory, using the existing cluster chain (or
   // appending to the end); implementing `write_cluster_chain` will help
-  unimplemented();
+  // unimplemented();
+  write_cluster_chain(fs, directory->cluster_id, (uint8_t *)dirents, dir_n * sizeof(fat32_dirent_t));
   return 1;
 
 }
@@ -421,7 +525,20 @@ pi_dirent_t *fat32_create(fat32_fs_t *fs, pi_dirent_t *directory, char *filename
 
   // TODO: read the dirents and make sure there isn't already a file with the
   // same name
-  unimplemented();
+  // unimplemented();
+  uint32_t dir_n = 0;
+  fat32_dirent_t *dirents = get_dirents(fs, directory->cluster_id, &dir_n);
+  fat32_dirent_t want = {0};
+  fat32_dirent_set_name(&want, filename);
+  for (uint32_t i = 0; i < dir_n; i++) {
+    fat32_dirent_t *d = &dirents[i];
+    if (d->filename[0] == 0x00)
+      break;
+    if (fat32_dirent_free(d) || fat32_dirent_is_lfn(d))
+      continue;
+    if (memcmp(d->filename, want.filename, sizeof want.filename) == 0)
+      return NULL;
+  }
 
   // TODO: look for a free directory entry and use it to store the data for the
   // new file.  If there aren't any free directory entries, either panic or
@@ -429,15 +546,44 @@ pi_dirent_t *fat32_create(fat32_fs_t *fs, pi_dirent_t *directory, char *filename
   // cluster.
   // When you find one, update it to match the name and attributes
   // specified; set the size and cluster to 0.
-  unimplemented();
+  // unimplemented();
+  uint32_t free_idx = dir_n;
+  for (uint32_t i = 0; i < dir_n; i++) {
+    if (fat32_dirent_free(&dirents[i])) {
+      free_idx = i;
+      break;
+    }
+  }
+
+  uint32_t bytes_per_cluster = fs->sectors_per_cluster * SECTOR_SIZE;
+  uint32_t dir_bytes = dir_n * sizeof(fat32_dirent_t);
+  if (free_idx == dir_n) {
+    uint32_t new_dir_bytes = dir_bytes + bytes_per_cluster;
+    fat32_dirent_t *new_dirents = kmalloc(new_dir_bytes);
+    memcpy(new_dirents, dirents, dir_bytes);
+    memset((uint8_t *)new_dirents + dir_bytes, 0, bytes_per_cluster);
+    dirents = new_dirents;
+    free_idx = dir_n;
+    dir_n += bytes_per_cluster / sizeof(fat32_dirent_t);
+  }
+
+  fat32_dirent_t *new_ent = &dirents[free_idx];
+  memset(new_ent, 0, sizeof *new_ent);
+  fat32_dirent_set_name(new_ent, filename);
+  new_ent->attr = is_dir ? FAT32_DIR : FAT32_ARCHIVE;
+  new_ent->file_nbytes = 0;
+  new_ent->hi_start = 0; // no start cluster yet
+  new_ent->lo_start = 0; // no start cluster yet 
 
   // TODO: write out the updated directory to the disk
-  unimplemented();
+  // unimplemented();
+  write_cluster_chain(fs, directory->cluster_id, (uint8_t *)dirents, dir_n * sizeof(fat32_dirent_t));
 
   // TODO: convert the dirent to a `pi_dirent_t` and return a (kmalloc'ed)
   // pointer
-  unimplemented();
-  pi_dirent_t *dirent = NULL;
+  // unimplemented();
+  pi_dirent_t *dirent = kmalloc(sizeof *dirent);
+  *dirent = dirent_convert(new_ent);
   return dirent;
 }
 
@@ -448,14 +594,46 @@ int fat32_delete(fat32_fs_t *fs, pi_dirent_t *directory, char *filename) {
   if (!fat32_is_valid_name(filename)) return 0;
   // TODO: look for a matching directory entry, and set the first byte of the
   // name to 0xE5 to mark it as free
-  unimplemented();
+  // unimplemented();
+  uint32_t dir_n = 0;
+  fat32_dirent_t *dirents = get_dirents(fs, directory->cluster_id, &dir_n);
+  fat32_dirent_t looking_for = {0}; // just initialize to 0s 
+  fat32_dirent_set_name(&looking_for, filename);
+  int victim_idx = -1;
+  for (uint32_t i = 0; i < dir_n; i++) {
+    fat32_dirent_t *d = &dirents[i];
+    if (d->filename[0] == 0x00)
+      break;
+    if (fat32_dirent_free(d) || fat32_dirent_is_lfn(d))
+      continue;
+    if (memcmp(d->filename, looking_for.filename, sizeof looking_for.filename) == 0) {
+      victim_idx = i;
+      break;
+    }
+  }
+  if (victim_idx < 0)
+    return 0;
+  // 0xE5 is delete mode 
+  dirents[victim_idx].filename[0] = 0xE5;
 
   // TODO: free the clusters referenced by this dirent
-  unimplemented();
+  // unimplemented();
+  uint32_t c = fat32_cluster_id(&dirents[victim_idx]);
+  if (c >= 2) {
+    while (1) {
+      uint32_t next = fs->fat[c] & CLUSTER_NUMBER_MASK;
+      fs->fat[c] = FREE_CLUSTER;
+      if (fat32_fat_entry_type(next) == LAST_CLUSTER)
+        break;
+      c = next;
+    }
+    write_fat_to_disk(fs);
+  }
 
   // TODO: write out the updated directory to the disk
-  unimplemented();
-  return 0;
+  // unimplemented();
+  write_cluster_chain(fs, directory->cluster_id, (uint8_t *)dirents, dir_n * sizeof(fat32_dirent_t));
+  return 1;
 }
 
 int fat32_truncate(fat32_fs_t *fs, pi_dirent_t *directory, char *filename, unsigned length) {
@@ -468,18 +646,61 @@ int fat32_truncate(fat32_fs_t *fs, pi_dirent_t *directory, char *filename, unsig
   //
   // Consider: what if the file we're truncating has length 0? what if we're
   // truncating to length 0?
-  unimplemented();
+  // unimplemented();
+  if (!fat32_is_valid_name(filename)) return 0;
+  uint32_t dir_n = 0;
+  fat32_dirent_t *dirents = get_dirents(fs, directory->cluster_id, &dir_n);
+  int idx = find_dirent_with_name(dirents, dir_n, filename);
+  if (idx < 0)
+    return 0;
 
-  // TODO: write out the directory entry
-  unimplemented();
-  return 0;
+  fat32_dirent_t *d = &dirents[idx];
+  uint32_t old_cluster = fat32_cluster_id(d);
+  uint32_t old_nbytes = d->file_nbytes;
+
+  if (length == 0) {
+    if (old_cluster >= 2)
+      write_cluster_chain(fs, old_cluster, (uint8_t *)"", 0);
+    d->hi_start = 0;
+    d->lo_start = 0;
+    d->file_nbytes = 0;
+  } else {
+    uint8_t *new_data = kmalloc(length);
+    memset(new_data, 0, length);
+
+    if (old_cluster >= 2 && old_nbytes > 0) {
+      uint32_t old_chain_len = get_cluster_chain_length(fs, old_cluster);
+      uint32_t old_alloc = old_chain_len * fs->sectors_per_cluster * SECTOR_SIZE;
+      uint8_t *old_data = kmalloc(old_alloc);
+      read_cluster_chain(fs, old_cluster, old_data);
+      uint32_t keep = old_nbytes < length ? old_nbytes : length;
+      memcpy(new_data, old_data, keep);
+    }
+
+    uint32_t start_cluster = old_cluster;
+    if (start_cluster < 2) {
+      start_cluster = find_free_cluster(fs, 3);
+      fs->fat[start_cluster] = CLUSTER_NUMBER_MASK;
+      d->hi_start = (start_cluster >> 16) & 0xFFFF;
+      d->lo_start = start_cluster & 0xFFFF;
+      write_fat_to_disk(fs);
+    }
+
+    write_cluster_chain(fs, start_cluster, new_data, length);
+    d->file_nbytes = length;
+  }
+
+  // write out the directory entry
+  // unimplemented();
+  write_cluster_chain(fs, directory->cluster_id, (uint8_t *)dirents, dir_n * sizeof(fat32_dirent_t));
+  return 1;
 }
 
 int fat32_write(fat32_fs_t *fs, pi_dirent_t *directory, char *filename, pi_file_t *file) {
   demand(init_p, "fat32 not initialized!");
   demand(directory->is_dir_p, "tried to use a file as a directory!");
 
-  // TODO: Surprisingly, this one should be rather straightforward now.
+  // Surprisingly, this one should be rather straightforward now.
   // - load the directory
   // - exit with an error (0) if there's no matching directory entry
   // - update the directory entry with the new size
@@ -488,7 +709,58 @@ int fat32_write(fat32_fs_t *fs, pi_dirent_t *directory, char *filename, pi_file_
   // Special case: the file is empty to start with, so we need to update the
   // start cluster in the dirent
 
-  unimplemented();
+  // unimplemented();
+  if (!fat32_is_valid_name(filename)) return 0;
+
+  // load parent directory entries and find the on-disk dirent for <filename>.
+  uint32_t dir_n = 0;
+  fat32_dirent_t *dirents = get_dirents(fs, directory->cluster_id, &dir_n);
+  fat32_dirent_t want = {0};
+  fat32_dirent_set_name(&want, filename);
+  int idx = -1;
+  for (uint32_t i = 0; i < dir_n; i++) {
+    fat32_dirent_t *d = &dirents[i];
+    if (d->filename[0] == 0x00)
+      break;
+    if (fat32_dirent_free(d) || fat32_dirent_is_lfn(d))
+      continue;
+    if (memcmp(d->filename, want.filename, sizeof want.filename) == 0) {
+      idx = i;
+      break;
+    }
+  }
+  if (idx < 0)
+    return 0;
+
+  fat32_dirent_t *d = &dirents[idx];
+  uint32_t start_cluster = fat32_cluster_id(d);
+  uint32_t n_data = file->n_data;
+
+  // empty write: free any existing chain and reset dirent cluster/size fields.
+  if (n_data == 0) {
+    if (start_cluster >= 2)
+      write_cluster_chain(fs, start_cluster, (uint8_t *)"", 0);
+    d->hi_start = 0;
+    d->lo_start = 0;
+    d->file_nbytes = 0;
+  } else {
+    // if file had no allocated start cluster, allocate one before writing.
+    if (start_cluster < 2) {
+      start_cluster = find_free_cluster(fs, 3);
+      fs->fat[start_cluster] = CLUSTER_NUMBER_MASK;
+      d->hi_start = (start_cluster >> 16) & 0xFFFF;
+      d->lo_start = start_cluster & 0xFFFF;
+      write_fat_to_disk(fs);
+    }
+
+    // write_cluster_chain handles both overwrite and chain growth/shrink.
+    write_cluster_chain(fs, start_cluster, (uint8_t *)file->data, n_data);
+    d->file_nbytes = n_data;
+  }
+
+  // Persist the updated directory entry (size/start cluster metadata).
+  write_cluster_chain(fs, directory->cluster_id, (uint8_t *)dirents, dir_n * sizeof(fat32_dirent_t));
+  return 1;
 }
 
 int fat32_flush(fat32_fs_t *fs) {

@@ -26,7 +26,7 @@ COMMON_SRC += pt-vm.c
 # WHEN DONE: get rid of staff .o's doing the two steps below
 
 # Step 1. comment this out and make sure tests pass.
-STAFF_OBJS += staff-pt-vm.o
+# STAFF_OBJS += staff-pt-vm.o
 
 # Step 2. comment out our code and put in yours
 #  Comment all these out (they are just clean copies of the starter 

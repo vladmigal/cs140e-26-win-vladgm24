@@ -17,10 +17,10 @@ COMMON_SRC += fat32.c
 
 # the tests in decreasing order of difficulty.
 
-# PROGS += $(wildcard tests/[3]-*.c)
-PROGS += $(wildcard tests/[2]-*.c)
-PROGS += $(wildcard tests/[1]-*.c)
-PROGS += $(wildcard tests/[0]-*.c)
+PROGS += $(wildcard tests/[3]-*.c)
+# PROGS += $(wildcard tests/[2]-*.c)
+# PROGS += $(wildcard tests/[1]-*.c)
+# PROGS += $(wildcard tests/[0]-*.c)
 
 # since each takes so long to run, break them out.
 # when doing part 2 just build one at a time
@@ -32,7 +32,7 @@ PROGS += $(wildcard tests/[0]-*.c)
 # PROGS := tests/2-fat32-jump.c	   
 
 # for checkoff don't do r/w
-ALL_PROGS := $(wildcard tests/[012]-*.c)
+ALL_PROGS := $(wildcard tests/[3]-*.c)
 
 CFLAGS_EXTRA  = -Iexternal-code
 

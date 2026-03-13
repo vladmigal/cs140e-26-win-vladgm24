@@ -1,0 +1,29 @@
+DEBUG:done with options: dev name=</dev/cu.usbserial-10>, pi-prog=<./tests/3-fat32-create.bin>, trace=0
+opened tty port </dev/cu.usbserial-10>.
+DEBUG:my-install: tty-usb=</dev/cu.usbserial-10> program=<./tests/3-fat32-create.bin>: about to boot
+TRACE:simple_boot: sending 34392 bytes, crc32=7a957b45
+BOOT:waiting for a start
+DEBUG:PRINT_STRING:pi sent print: <Vlad: success: Received the program!>
+BOOT:bootloader: Done.
+Reading the MBR.
+Loading the first partition.
+Loading the FAT.
+file system info initial load:
+	sig1              = 0x41615252
+	sig2              = 0x61417272
+	sig3              = 0xaa550000
+	free cluster cnt  = 972936
+	next free cluster = 0x2b6
+TRACE:fat32_mk:begin lba = 9362
+TRACE:fat32_mk:cluster begin lba = 24576
+TRACE:fat32_mk:sectors per cluster = 64
+TRACE:fat32_mk:root dir first cluster = 2
+Loading the root directory.
+Creating TEMP.TXT
+TRACE:fat32_delete:deleting TEMP.TXT
+TRACE:fat32_create:creating TEMP.TXT
+TRACE:write_fat_to_disk:syncing FAT
+PASS: tests/3-fat32-create.c
+DONE!!!
+
+bootloader: pi exited.  cleaning up
