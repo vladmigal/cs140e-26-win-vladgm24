@@ -1,7 +1,7 @@
 DEBUG:done with options: dev name=</dev/cu.usbserial-120>, pi-prog=<./tests/4-partner-me-server.bin>, trace=0
 opened tty port </dev/cu.usbserial-120>.
 DEBUG:my-install: tty-usb=</dev/cu.usbserial-120> program=<./tests/4-partner-me-server.bin>: about to boot
-TRACE:simple_boot: sending 31576 bytes, crc32=4091ccd6
+TRACE:simple_boot: sending 31576 bytes, crc32=4116fa44
 BOOT:waiting for a start
 DEBUG:PRINT_STRING:pi sent print: <Vlad: success: Received the program!>
 BOOT:bootloader: Done.

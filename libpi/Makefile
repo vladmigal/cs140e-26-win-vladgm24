@@ -10,6 +10,9 @@ SRC += src/gpio.c
 SRC += src/uart.c
 SRC += src/sw-uart.c
 SRC += src/gpio-int.c
+# test bit banging sw implementation 
+# SRC += src/sw-spi.c
+SRC += spi.c 
 
 
 # if you want to use your own pullup-puldown

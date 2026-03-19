@@ -16,12 +16,12 @@ PROGS += $(wildcard tests/0-*.c)
 PROGS += $(wildcard tests/1-*.c)
 PROGS += $(wildcard tests/2-*.c)
 PROGS += $(wildcard tests/3-*.c)
-PROGS += $(wildcard tests/4-*.c)
+# PROGS += $(wildcard tests/4-*.c)
 
 # starter code.  
 COMMON_SRC := nrf-hw-support.c nrf-public.c nrf-driver.c
 
-STAFF_OBJS += $(CS140E_2026_PATH)/libpi/staff-objs/staff-hw-spi.o
+# STAFF_OBJS += $(CS140E_2026_PATH)/libpi/staff-objs/staff-hw-spi.o
 STAFF_OBJS += $(CS140E_2026_PATH)/libpi/staff-objs/staff-kmalloc.o
 
 # uncomment if you want it to automatically run.

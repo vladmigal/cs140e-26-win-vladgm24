@@ -25,5 +25,12 @@ typedef struct {
 int spi_n_transfer(spi_t s, uint8_t rx[], const uint8_t tx[], unsigned nbytes);
 spi_t spi_n_init(unsigned chip_select, unsigned clk_div);
 
+static unsigned spi_select_to_pin(unsigned chip_select);
+
+void spi_start_transfer(void);
+
+void spi_end_transfer(void);
+
+void spi_transfer_bytes(uint8_t rx[], const uint8_t tx[], unsigned nbytes);
 
 #endif
