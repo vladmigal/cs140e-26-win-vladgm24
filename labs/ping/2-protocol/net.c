@@ -47,10 +47,10 @@ void net_send_eth(net_t *net, const uint8_t dst[6], uint16_t type,
     memcpy(frame + 14, payload, len);
 
     enc_send(frame, 14 + len);
-    // if(net->leds) {
-    //     gpio_set_on(LED_TX);
-    //     delay_ms(50);
-    // }
+    if(net->leds) {
+        gpio_set_on(LED_TX);
+        delay_ms(50);
+    }
 }
 
 // 4. Handle an incoming ARP request — if someone asks
@@ -66,8 +66,8 @@ void net_handle_arp(net_t *net, const uint8_t *frame, uint16_t len) {
     if(memcmp(arp->tpa, net->ip, 4) != 0)
         return;
 
-    // printk("net: arp request for our IP from %d.%d.%d.%d\n",
-    //     arp->spa[0], arp->spa[1], arp->spa[2], arp->spa[3]);
+    printk("net: arp request for our IP from %d.%d.%d.%d\n",
+        arp->spa[0], arp->spa[1], arp->spa[2], arp->spa[3]);
 
     arp_pkt_t reply;
     reply.htype = htons(1);
@@ -95,8 +95,8 @@ void net_handle_icmp(net_t *net, const ip_hdr_t *req_ip,
     if(req_icmp->type != ICMP_ECHO_REQUEST)
         return;
 
-    // printk("net: icmp echo request from %d.%d.%d.%d\n",
-    //     req_ip->src[0], req_ip->src[1], req_ip->src[2], req_ip->src[3]);
+    printk("net: icmp echo request from %d.%d.%d.%d\n",
+        req_ip->src[0], req_ip->src[1], req_ip->src[2], req_ip->src[3]);
 
     // 6. Build the IP + ICMP reply as one contiguous
     //    buffer, then send it wrapped in an Ethernet frame
@@ -153,10 +153,10 @@ void net_poll(net_t *net) {
     uint16_t len = enc_recv(frame, sizeof frame);
     if(len == 0)
         return;
-    // if(net->leds) {
-    //     gpio_set_on(LED_RX);
-    //     delay_ms(50);
-    // }
+    if(net->leds) {
+        gpio_set_on(LED_RX);
+        delay_ms(50);
+    }
 
     const eth_hdr_t *eth = (const eth_hdr_t *)frame;
     uint16_t type = ntohs(eth->type);

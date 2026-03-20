@@ -1,0 +1,11 @@
+DEBUG:done with options: dev name=</dev/cu.usbserial-120>, pi-prog=<./tests/test-ping.bin>, trace=0
+opened tty port </dev/cu.usbserial-120>.
+DEBUG:my-install: tty-usb=</dev/cu.usbserial-120> program=<./tests/test-ping.bin>: about to boot
+TRACE:simple_boot: sending 7952 bytes, crc32=3a93f22e
+BOOT:waiting for a start
+DEBUG:PRINT_STRING:pi sent print: <Vlad: success: Received the program!>
+BOOT:bootloader: Done.
+test-ping: starting
+enc: silicon revision = 0x6
+enc: init complete, rx enabled
+test-ping: listening on 192.168.1.200

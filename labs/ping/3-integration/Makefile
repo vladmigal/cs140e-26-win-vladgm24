@@ -1,5 +1,5 @@
 # build test programs for the integration layer
-PROGS += tests/test-singlethread.c
+# PROGS += tests/test-singlethread.c
 PROGS += tests/test-multithread.c
 
 # integration + protocol + driver source

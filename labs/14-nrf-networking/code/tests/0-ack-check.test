@@ -1,1 +1,0 @@
-LOC_PANIC: nrf-driver.c:nrf_init:108:reg=<0x0>: got <0xfa>, expected <0x0>

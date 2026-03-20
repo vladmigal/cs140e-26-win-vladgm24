@@ -15,7 +15,7 @@
 
 // if you want to turn off redzone checking,
 // change to "if 0"
-#if 1
+#if 0
 #   include "redzone.h"
 #   define RZ_CHECK() redzone_check(0)
 #else

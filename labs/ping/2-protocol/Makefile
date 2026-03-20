@@ -1,10 +1,12 @@
 # build test programs for the protocol layer
-# PROGS += tests/test-parse.c
-# PROGS += tests/test-arp.c
+PROGS += tests/test-parse.c
+PROGS += tests/test-arp.c
 PROGS += tests/test-ping.c
 
 # protocol + driver code linked with every test
-COMMON_SRC := net.c ../1-driver/enc.c
+COMMON_SRC += net.c ../1-driver/enc.c
+COMMON_SRC += ../1-driver/spi.c
+
 CFLAGS_EXTRA := -I../1-driver
 
 BOOTLOADER = my-install

@@ -11,7 +11,7 @@ void notmain(void) {
     printk("test-singlethread: starting\n");
 
     uint8_t mac[6] = {0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x02};
-    uint8_t ip[4]  = {192, 168, 68, 200};
+    uint8_t ip[4]  = {192, 168, 1, 200};
     uint8_t leds = 0;
 
     net_t net;

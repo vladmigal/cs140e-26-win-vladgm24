@@ -4,8 +4,7 @@ objs/l1/l2/l3//net.o: net.c net.h \
  /Users/vlad/Desktop/cs140e/cs140e-26win/libpi/include/gpio.h \
  /Users/vlad/Desktop/cs140e/cs140e-26win/libpi/include/rpi-constants.h \
  /Users/vlad/Desktop/cs140e/cs140e-26win/libpi/include/your-prototypes.h \
- ../1-driver/enc.h \
- /Users/vlad/Desktop/cs140e/cs140e-26win/libpi/include/spi.h
+ ../1-driver/enc.h ../1-driver/spi.h
 
 net.h:
 
@@ -21,4 +20,4 @@ net.h:
 
 ../1-driver/enc.h:
 
-/Users/vlad/Desktop/cs140e/cs140e-26win/libpi/include/spi.h:
+../1-driver/spi.h:

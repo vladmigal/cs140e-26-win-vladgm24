@@ -2,7 +2,8 @@
 PROGS = tests/test-init.c tests/test-send.c tests/test-recv.c tests/test-txrx.c
 
 # our enc driver gets linked with every test program
-COMMON_SRC := enc.c
+COMMON_SRC += enc.c
+COMMON_SRC += spi.c 
 
 BOOTLOADER = my-install
 
